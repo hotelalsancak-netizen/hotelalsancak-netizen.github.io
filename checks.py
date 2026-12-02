@@ -2445,6 +2445,11 @@ GECE_INDIRIM = {dt.date(2026, 10, 31): 300}
 ELLE_FIYAT = {  # sahibinin elle girdiği kısa süreli fiyat: (gece, oda) → misafirin gördüğü TL; fiyat_bandi.py bu gecelere dokunmaz
     # 9–10.11 Stüdyo 40 € kaldırıldı: sahibi 09.11 sabah Elektra'da listeye döndürdü (33 oda dolu → 3.500)
     # 23–24.11 Stüdyo 40 € kaldırıldı: sahibi 18.11 12:35'te Elektra'da listeye döndürdü (GetLog)
+    # 7–9.12 Stüdyo: sahibi 02.12 "haftaya salı ve çarşamba fiyatı 40 euro yaptım, elleme". Elektra'da 7–8.12
+    # 40 € (02.12 08:55Z girişi), 9.12 liste; üçü de korunur. 40 € × ~55,5 kur. Dönem bitince satırları sil.
+    (dt.date(2026, 12, 7), "stu"): 2220,
+    (dt.date(2026, 12, 8), "stu"): 2220,
+    (dt.date(2026, 12, 9), "stu"): 2220,
 }
 # Sahibinin elle fiyat girdiği BÜTÜN gece (yılbaşı gibi): her oda tipi korunur; değer, girdiği günün
 # Elektra fiyatının TL karşılığı (panel hedefi). Sahibi "fiyat güncellemesinde bunlara dokunma" (09.11.2026).
