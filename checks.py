@@ -5292,8 +5292,13 @@ ANALIZ_CSS = """<style>
 
 
 def build_analiz(env):
+    import os as _os
     p = _pathlib.Path(__file__).resolve().parent / "site_data" / "analizler.enc.json"
-    pw = (env.get("DASH_PW_MANAGER") or env.get("DASH_PASSWORD") or "").strip() if env else ""
+    try:
+        cfg = {**_os.environ, **(env or {}), **E.load_env()}   # .env (yerel) + ortam değişkenleri (CI)
+    except Exception:
+        cfg = {**_os.environ, **(env or {})}
+    pw = (cfg.get("DASH_PW_MANAGER") or cfg.get("DASH_PASSWORD") or "").strip()
     if not p.exists() or not pw:
         raise RuntimeError("analizler.enc.json ya da yönetim parolası yok")
     import dashcrypto
