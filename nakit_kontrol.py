@@ -83,8 +83,8 @@ def _dolu(rezler, gece, an, haric):
 def _olmasi_gereken(x, rezler):
     """(liste tabanı, satış anındaki doluluğa göre gecelik ortalama liste fiyatı, ilk gecenin dolu sayısı)."""
     k = checks.ODA_KOD.get(str(x.get("ROOMTYPE") or "").strip().upper())
-    oda = next((o for o in checks.FIYAT_ODALAR if o[0] == k), None)
     ci, co, satis = P(x["CHECKIN"]), P(x["CHECKOUT"]), P(x["CREATEDATE"])
+    oda = next((o for o in checks.liste_odalari(satis.date() if satis else None) if o[0] == k), None)   # 02.12 öncesi satış eski listeyle
     taban = checks.satis_liste_fiyati(x)
     if not (oda and ci and satis) or taban is None:
         return taban, taban, None

@@ -2426,13 +2426,31 @@ vergisi rakamı anında güncellensin. Girdikleriniz yalnızca bu tarayıcıda s
 # edilebilir, TL, 1–2 kişi, kahvaltı dahil. Her odanın üç basamağı var; gecenin basamağı tarihe (aynı
 # gün mü, ileri tarih mi), Cumartesi'ye ve o gece satılmış oda sayısına bağlı → basamak().
 # Elektra'da baz fiyat EUR'dur (= TL ÷ günün kuru); fiyat_bandi.py yarım saatte bir uygular.
-FIYAT_ODALAR = (  # (anahtar, ad, alt yazı, (1., 2., 3., 4., 5. basamak)) — 11.11.2026 listesi
-    ("eko", "Ekonomik", "balkonlu · yalnızca site, telefon, kapı", (2800, 3100, 3300, 3600, 3800)),
-    ("stu", "Stüdyo", "mutfaklı", (3000, 3300, 3500, 3800, 4000)),
-    ("sup", "Superior", "mutfaklı / mutfaksız", (3200, 3500, 3800, 4000, 4200)),
-    ("dlx", "Deluxe", "mutfaklı / balkonlu", (3600, 3800, 4000, 4300, 4500)),
-    ("sui", "1+1 Suit", "mutfaklı", (4300, 4700, 5000, 5300, 5500)),
+FIYAT_ODALAR = (  # (anahtar, ad, alt yazı, (1., 2., 3., 4., 5. basamak)) — 02.12.2026 listesi (11.11 listesi +500 TL)
+    ("eko", "Ekonomik", "balkonlu · yalnızca site, telefon, kapı", (3300, 3600, 3800, 4100, 4300)),
+    ("stu", "Stüdyo", "mutfaklı", (3500, 3800, 4000, 4300, 4500)),
+    ("sup", "Superior", "mutfaklı / mutfaksız", (3700, 4000, 4300, 4500, 4700)),
+    ("dlx", "Deluxe", "mutfaklı / balkonlu", (4100, 4300, 4500, 4800, 5000)),
+    ("sui", "1+1 Suit", "mutfaklı", (4800, 5200, 5500, 5800, 6000)),
 )
+# Satış/gözlem kıyası için: 02.12.2026'dan ÖNCE yapılan satış eski (11.11) listeyle değerlendirilir.
+FIYAT_ODALAR_1111 = (
+    ("eko", "Ekonomik", "", (2800, 3100, 3300, 3600, 3800)),
+    ("stu", "Stüdyo", "", (3000, 3300, 3500, 3800, 4000)),
+    ("sup", "Superior", "", (3200, 3500, 3800, 4000, 4200)),
+    ("dlx", "Deluxe", "", (3600, 3800, 4000, 4300, 4500)),
+    ("sui", "1+1 Suit", "", (4300, 4700, 5000, 5300, 5500)),
+)
+LISTE_0212 = dt.date(2026, 12, 2)
+
+
+def liste_odalari(gun):
+    """`gun` tarihinde (satış ya da gözlem günü) geçerli fiyat listesi."""
+    return FIYAT_ODALAR_1111 if gun and gun < LISTE_0212 else FIYAT_ODALAR
+
+
+# 02.12.2026 (sahibi): "taban 3500 oluyor", "1 Ocak fiyatlarını şimdiden uygulamak istiyorum" → 11.11 listesinin
+# her fiyatına +500 TL, 02.12'den geçerli. Basamak kuralı ve 25/30/35 eşikleri aynı. Eski liste: 11.11 commit'i.
 # 11.11.2026 (sahibi): Pazar–Perşembe 1. basamaktan, Cuma–Cumartesi 2. basamaktan başlar; o gece 25, 30 ve
 # 35 oda satılınca birer basamak çıkar (25. oda satılınca 26. oda yeni fiyattan). 35'ten sonra artış yok.
 # Aynı gün kuralı yok. Eski (04.11) listenin 3 basamağı yeni listenin 1., 3. ve 5. basamağıdır.
@@ -2445,11 +2463,10 @@ GECE_INDIRIM = {dt.date(2026, 10, 31): 300}
 ELLE_FIYAT = {  # sahibinin elle girdiği kısa süreli fiyat: (gece, oda) → misafirin gördüğü TL; fiyat_bandi.py bu gecelere dokunmaz
     # 9–10.11 Stüdyo 40 € kaldırıldı: sahibi 09.11 sabah Elektra'da listeye döndürdü (33 oda dolu → 3.500)
     # 23–24.11 Stüdyo 40 € kaldırıldı: sahibi 18.11 12:35'te Elektra'da listeye döndürdü (GetLog)
-    # 7–9.12 Stüdyo: sahibi 02.12 "haftaya salı ve çarşamba fiyatı 40 euro yaptım, elleme". Elektra'da 7–8.12
-    # 40 € (02.12 08:55Z girişi), 9.12 liste; üçü de korunur. 40 € × ~55,5 kur. Dönem bitince satırları sil.
+    # 7–8.12 Stüdyo 40 € (sahibi 02.12: "haftaya fiyatı 40 euro yaptım, elleme"; "9 Aralık değil"). Elektra
+    # girişi 02.12 08:55Z. 40 € × ~55,5 kur. Dönem bitince satırları sil.
     (dt.date(2026, 12, 7), "stu"): 2220,
     (dt.date(2026, 12, 8), "stu"): 2220,
-    (dt.date(2026, 12, 9), "stu"): 2220,
 }
 # Sahibinin elle fiyat girdiği BÜTÜN gece (yılbaşı gibi): her oda tipi korunur; değer, girdiği günün
 # Elektra fiyatının TL karşılığı (panel hedefi). Sahibi "fiyat güncellemesinde bunlara dokunma" (09.11.2026).
@@ -2609,7 +2626,7 @@ def duzeltilecekler(today):
             continue
         rk = g.get("oda", "stu")
         gordu = pdate(g.get("zaman")) or today      # gözlem günü: o gün aynı gün fiyatı geçerliydi
-        hedef = dict((r[0], gece_taban(r, d, gordu, eski=gordu < YENI_LISTE)) for r in FIYAT_ODALAR).get(rk)
+        hedef = dict((r[0], gece_taban(r, d, gordu, eski=gordu < YENI_LISTE)) for r in liste_odalari(gordu)).get(rk)
         if not hedef:
             continue
         fark = g["fiyat"] - hedef
@@ -3558,7 +3575,7 @@ def satis_liste_fiyati(a):
     Satış günü (CREATEDATE) gecenin kendisiyse aynı gün fiyatı, önceyse ileri tarih fiyatı; doluluk
     hesaba katılmaz (taban). 7+ gecede uzun konaklama fiyatı. Oda tipi bilinmiyorsa None."""
     k = ODA_KOD.get(str(a.get("ROOMTYPE") or "").strip().upper())
-    oda = next((r for r in FIYAT_ODALAR if r[0] == k), None)
+    oda = next((r for r in liste_odalari(pdate(a.get("CREATEDATE")) or pdate(a.get("CHECKIN"))) if r[0] == k), None)
     ci, co = pdate(a.get("CHECKIN")), pdate(a.get("CHECKOUT"))
     if not oda or not ci:
         return None
