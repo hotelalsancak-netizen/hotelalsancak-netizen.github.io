@@ -61,6 +61,10 @@ UFUK_GUN = 60
 EN_AZ_OKUMA = 3
 BEKLE_DK = 30
 ODALAR = ("stu", "sup", "dlx", "sui")
+# Fiyat listesi değişince kanallar yeni fiyatı saatler içinde alır (trivago uzak tarihleri daha geç); o arada
+# okumalar sahte "ucuz" çıkar ve çarpan boşuna oynar (02.12: Jolly 5.12'de hâlâ eski Cumartesi 3.302).
+LISTE_DEGISIM = [dt.datetime(2026, 12, 2, 12, 0)]   # yeni liste girişleri (İstanbul saati)
+LISTE_BEKLE_SAAT = 12
 
 
 def satirlar(e, hid, kanal):
@@ -119,22 +123,37 @@ def gonder(e, hid, kanal, hcm, rt, a, b):
         a = s + dt.timedelta(days=1)
 
 
-def calistir(e, hid, anahtar, bugun, simdi, fiyat, gozlem, kuru):
+def calistir(e, hid, anahtar, bugun, simdi, fiyat, gozlem, kuru, zorla=False):
     ad, kanal, hcm, haric, okuma_kat = KANALLAR[anahtar]
     rows = satirlar(e, hid, kanal)
     ilk, son_gece = bugun + dt.timedelta(days=YAKIN_GUN), bugun + dt.timedelta(days=UFUK_GUN)
     okuma = {}   # oda türü → [(zaman, gece, oran)]
+    # 02.12.2026: oran, AYNI saatte AYNI gece okunan Booking fiyatına göre (sahibinin kuralı "Booking ile aynı").
+    # Eskiden Elektra'nın BUGÜNKÜ fiyatına bölünüyordu: liste +500 TL değişince sabahki eski okumalar sahte
+    # "çok ucuz" çıktı, yanıt denetimi de "kanal yansıtmadı" deyip Etstur'u −%3'te bıraktı.
+    booking = {(g.get("zaman", "")[:13], g.get("tarih"), g.get("oda")): g.get("fiyat")
+               for g in gozlem if g.get("kanal") == "booking" and g.get("fiyat")}
+    taze = (simdi - dt.timedelta(hours=3)).strftime("%Y-%m-%d %H:%M")
     for g in gozlem:
         d, k, f, z = checks.pdate(g.get("tarih")), g.get("oda", "stu"), g.get("fiyat"), g.get("zaman", "")
         if g.get("kanal") != anahtar or k not in ODALAR or k in haric or not f or not d or not ilk <= d <= son_gece:
             continue
         if (d, k) in checks.ELLE_FIYAT:
             continue
+        if not zorla and any(t <= dt.datetime.strptime(z[:16], "%Y-%m-%d %H:%M") < t + dt.timedelta(hours=LISTE_BEKLE_SAAT)
+                             for t in LISTE_DEGISIM):
+            continue
         p = fiyat.get((d, FB.ODA_TIPLERI[k][0][0]))
         if p:
             # Trip'in kendi sayfası da bilgisayar fiyatını gösterir; uygulamadaki %10 orada da yok (21.11)
             kat = okuma_kat if ("trivago" in str(g.get("kaynak", "")) or anahtar == "trip") else 1.0
-            okuma.setdefault(k, []).append((z, d, f * kat / (p * FB.KUR)))
+            bk = booking.get((z[:13], g.get("tarih"), k)) if "sui" not in KANALLAR["booking"][3] or k != "sui" else None
+            if bk:
+                okuma.setdefault(k, []).append((z, d, f * kat / bk))
+            elif z >= taze and all(z[:16] >= (t + dt.timedelta(hours=LISTE_BEKLE_SAAT)).strftime("%Y-%m-%d %H:%M")
+                                   for t in LISTE_DEGISIM):
+                # Booking eşi yok (Suit): yalnız taze okuma, Elektra'nın bugünkü fiyatıyla (liste değişiminden sonra)
+                okuma.setdefault(k, []).append((z, d, f * kat / (p * FB.KUR)))
     sinir = (simdi - dt.timedelta(hours=TAZE_SAAT)).strftime("%Y-%m-%d %H:%M")
     degisen = []
     for k in ODALAR:
@@ -162,7 +181,7 @@ def calistir(e, hid, anahtar, bugun, simdi, fiyat, gozlem, kuru):
             print(f"{ad} {k}: %{cur:g} · görülen÷Booking {oran:.3f} → hedefte")
             continue
         # Yanıt denetimi: son değişiklik kanalda karşılık buldu mu?
-        if len(gc) >= 2 and t_deg >= (simdi - dt.timedelta(hours=48)).strftime("%Y-%m-%d %H:%M"):
+        if not zorla and len(gc) >= 2 and t_deg >= (simdi - dt.timedelta(hours=48)).strftime("%Y-%m-%d %H:%M"):
             v_once = gc[-2][1]
             t_once = (dt.datetime.strptime(t_deg, "%Y-%m-%d %H:%M") - dt.timedelta(hours=24)).strftime("%Y-%m-%d %H:%M")
             once = [x[2] for x in okuma.get(k, []) if t_once <= x[0] < t_deg]
@@ -212,6 +231,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kuru", action="store_true")
     ap.add_argument("--kanal", choices=sorted(KANALLAR))
+    ap.add_argument("--zorla", action="store_true", help="yanıt denetimini ve liste beklemesini atla (elle, tek kanal)")
     a = ap.parse_args()
     e, env = E.connect()
     hid = int(env.get("ELEKTRA_HOTELID", E.DEFAULT_TENANT))
@@ -225,7 +245,7 @@ def main():
     gozlem = checks.fiyat_tum_gozlemler()
     for k in ([a.kanal] if a.kanal else [k for k in KANALLAR if k not in DOKUNMA]):
         try:
-            calistir(e, hid, k, bugun, simdi, fiyat, gozlem, a.kuru)
+            calistir(e, hid, k, bugun, simdi, fiyat, gozlem, a.kuru, a.zorla and bool(a.kanal))
         except Exception as ex:      # biri bozulursa öbürleri yine çalışsın
             print(f"{k}: HATA {ex}")
 
