@@ -47,7 +47,7 @@ SHELL = ROOT / "dashboard_shell.html"
 # Display order of the tiles. A key here maps to site_data/<key>.enc.json (local,
 # committed) or is built live in build_cloud(). Add future lists by extending this.
 SECTION_ORDER = ["anlik", "gunsonu", "odeme", "gunluk", "kasa", "nakit", "iptal", "indirim", "bakiye", "eksik",
-                 "fiyat", "kart", "stats", "satis", "gelirgider", "borclar", "vergi", "tvkart",
+                 "fiyat", "kart", "stats", "satis", "analiz", "gelirgider", "borclar", "vergi", "tvkart",
                  "yorumkart", "odakontrol", "yorumlar", "paylasim", "kurumlar"]
 
 TR_MONTHS = ["", "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
@@ -269,7 +269,7 @@ def build_cloud():
             ("indirim", checks.build_indirim), ("bakiye", checks.build_bakiye),
             ("eksik", checks.build_eksik),
             ("fiyat", checks.build_fiyat),
-            ("stats", checks.build_stats), ("satis", checks.build_satis),
+            ("stats", checks.build_stats), ("satis", checks.build_satis), ("analiz", checks.build_analiz),
             ("gelirgider", checks.build_gelirgider),   # yalnız yönetim (20.11.2026)
             ("borclar", checks.build_borclar),
             ("vergi", checks.build_vergi), ("gunluk", checks.build_gunluk),

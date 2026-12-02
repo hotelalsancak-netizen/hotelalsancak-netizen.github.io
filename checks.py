@@ -5272,3 +5272,38 @@ def _vergi_banka_tablo(banka, son_kayit):
         html += (f"<tr><th colspan='{len(aylar) + 2}'>Şahıs adına ödenenler (şirket vergisine "
                  "katılmadı)</th></tr>" + "".join(satir(t) for t in sah))
     return html + "</table></div>"
+
+# --------------------------------------------------------------------------- Analizler (Satış altında)
+# Sahibi 02.12.2026: "satış menüsü altına analizler bölümü yaratıp bu analizi oraya kaydet". Yazılar
+# site_data/analizler.enc.json'da yönetim parolasıyla şifreli (analiz.py ekler); yalnız yönetim görür.
+ANALIZ_CSS = """<style>
+.an-k{background:var(--card);border:1px solid var(--border);border-radius:14px;margin:0 0 12px}
+.an-k>summary{list-style:none;cursor:pointer;padding:14px 18px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.an-k>summary::-webkit-details-marker{display:none}
+.an-k>summary b{font-size:16px}.an-k>summary .t{color:var(--sub);font-size:12.5px}
+.an-k>summary .o{flex-basis:100%;color:var(--sub);font-size:13.5px}
+.an-k[open]>summary{border-bottom:1px solid var(--border)}
+.an-g{padding:6px 22px 18px;max-width:900px;font-size:14.5px;line-height:1.6}
+.an-g h2{font-size:22px;margin:14px 0 6px}.an-g h3{font-size:17px;margin:18px 0 6px}
+.an-g .tw{overflow-x:auto}.an-g table{border-collapse:collapse;margin:8px 0;font-size:13.5px}
+.an-g th,.an-g td{border-bottom:1px solid var(--border);padding:6px 10px;text-align:left;white-space:nowrap}
+.an-g th{color:var(--sub);font-size:12px}
+</style>"""
+
+
+def build_analiz(env):
+    p = _pathlib.Path(__file__).resolve().parent / "site_data" / "analizler.enc.json"
+    pw = (env.get("DASH_PW_MANAGER") or env.get("DASH_PASSWORD") or "").strip() if env else ""
+    if not p.exists() or not pw:
+        raise RuntimeError("analizler.enc.json ya da yönetim parolası yok")
+    import dashcrypto
+    liste = json.loads(dashcrypto.decrypt_multi(json.loads(p.read_text()), pw)).get("analizler", [])
+    kart = "".join(
+        f"<details class='an-k'{' open' if i == 0 else ''}><summary><b>{esc(a['baslik'])}</b>"
+        f"<span class='t'>{esc(tr_g(pdate(a['tarih'])) if pdate(a['tarih']) else a['tarih'])}</span>"
+        f"<span class='o'>{esc(a.get('ozet', ''))}</span></summary><div class='an-g'>{a['html']}</div></details>"
+        for i, a in enumerate(liste))
+    body = ANALIZ_CSS + (kart or empty_ok("Henüz kayıtlı analiz yok."))
+    return {"label": "Analizler", "count": len(liste), "count_label": "analiz", "tone": "ok",
+            "sub": (liste[0]["baslik"] if liste else "kayıtlı analiz yok"), "updated": now_str(),
+            "html": PAGE(None, "Analizler", "", body)}
