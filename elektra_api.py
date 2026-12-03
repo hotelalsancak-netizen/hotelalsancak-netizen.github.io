@@ -268,14 +268,27 @@ def totp(secret, now=None):
     return "%06d" % ((struct.unpack(">I", h[o:o + 4])[0] & 0x7FFFFFFF) % 1000000)
 
 
+# 03.12.2026: Elektra "API kullanıcısından aşırı istek" uyarısı verdi. Ölçüm: bir pano derlemesi 344 istek,
+# bunun 106'sı Login (her bölüm connect() ile baştan giriş yapıyordu). Artık aynı süreç içinde tek giriş
+# yapılır ve oturum paylaşılır; ORTAK_SURE dolunca yeniden girilir.
+_ORTAK = {}
+ORTAK_SURE = 30 * 60   # sn
+
+
 def connect(env=None):
     env = env or load_env()
-    e = Elektra(env.get("ELEKTRA_HOTELID", DEFAULT_TENANT))
+    tenant = env.get("ELEKTRA_HOTELID", DEFAULT_TENANT)
+    anahtar = (str(tenant), env.get("ELEKTRA_USER"))
+    kayit = _ORTAK.get(anahtar)
+    if kayit and kayit[0].token and time.time() - kayit[1] < ORTAK_SURE:
+        return kayit[0], env
+    e = Elektra(tenant)
     e.resolve_endpoint()
     code = env.get("ELEKTRA_AUTHCODE")
     if not code and env.get("ELEKTRA_TOTP_SECRET"):
         code = totp(env["ELEKTRA_TOTP_SECRET"])
     e.login(env["ELEKTRA_USER"], env["ELEKTRA_PASS"], code)
+    _ORTAK[anahtar] = (e, time.time())
     return e, env
 
 
