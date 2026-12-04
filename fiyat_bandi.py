@@ -2,9 +2,9 @@
 """Fiyat bandı — Elektra'daki oda temel fiyatlarını fiyat listesine göre tutar.
 
 Kural (sahibin onayı 11.11.2026, docs/pricelist/fiyat-listesi.md; tablo checks.FIYAT_ODALAR, basamak
-seçimi checks.basamak): her odanın beş fiyat basamağı var. Pazar–Perşembe gecesi 1. basamakta, Cuma–
-Cumartesi 2. basamakta başlar; o gece 25, 30 ve 35 oda satılınca birer basamak çıkar (Paz–Per en çok 4.,
-Cuma–Cmt en çok 5.). Aynı gün kuralı yok (11.11'de kalktı). Elektra'ya giden temel fiyat EUR'dur:
+seçimi checks.basamak): her odanın beş fiyat basamağı var. Pazar–Cuma gecesi 1. basamakta (04.12.2026'dan beri Cuma da),
+Cumartesi 2. basamakta başlar; o gece 25, 30 ve 35 oda satılınca birer basamak çıkar (Paz–Cuma en çok 4.,
+Cumartesi en çok 5.). Aynı gün kuralı yok (11.11'de kalktı). Elektra'ya giden temel fiyat EUR'dur:
 € = TL ÷ günün kuru (iki ondalık, YUKARI). Kur,
 Elektra'nın kendi günlük kurudur (TCMB döviz alış; rezervasyon motoru da TL'yi bununla hesaplar).
 Kanallara Elektra kendisi gönderir (temel fiyat × kanal çarpanı).
@@ -157,7 +157,7 @@ def otomatik(e, env, hid, bugun, kuru):
             continue    # sahibinin elle girdiği kısa süreli fiyat; dokunma
         b0 = checks.basamak(d, bugun, dol.get(d, 0))
         ind = checks.GECE_INDIRIM.get(d, 0)      # sahibin tek gecelik indirimi tabloyu aşağı çeker
-        ust = checks.basamak(d, bugun, 10 ** 6)  # o günün en üst basamağı (Paz–Per 4., Cuma–Cmt 5.)
+        ust = checks.basamak(d, bugun, 10 ** 6)  # o günün en üst basamağı (Paz–Cuma 4., Cumartesi 5.)
         adaylar = [euro(oda[3][i] - ind) for i in range(b0, ust + 1)]
         taban = adaylar[0]
         if p < taban - PAY:

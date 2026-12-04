@@ -2512,16 +2512,24 @@ def tr_bugun():
     return dt.datetime.now(ZoneInfo("Europe/Istanbul")).date()
 
 
-def hafta_sonu(d):
-    """Cuma ve Cumartesi geceleri (11.11.2026'dan beri Cuma da)."""
-    return d.weekday() in (4, 5)
+# 04.12.2026 (sahibi): "Cuma da Pazar–Perşembe fiyatı gibi olsun, yalnız Cumartesi eskisi gibi kalsın."
+# Bu tarihten önce yapılan satış/gözlem için Cuma hâlâ hafta sonu sayılır (eski kurala göre değerlendirilir).
+CUMA_HAFTA_ICI = dt.date(2026, 12, 4)
+
+
+def hafta_sonu(d, bugun=None):
+    """Üst basamaktan başlayan gece: Cumartesi. (11.11–03.12.2026 arası Cuma da; o dönemde yapılan
+    satışlar için `bugun` = satış günü verilir.)"""
+    if d.weekday() == 5:
+        return True
+    return d.weekday() == 4 and (bugun or tr_bugun()) < CUMA_HAFTA_ICI
 
 
 def basamak(d, bugun, dolu):
-    """Gecenin fiyat basamağı (0–4). Pazar–Perşembe 1.'den, Cuma–Cumartesi 2.'den başlar; 25, 30, 35 oda
-    satılınca birer basamak çıkar (Paz–Per en fazla 4., Cuma–Cmt en fazla 5.). `bugun` artık
-    kullanılmıyor (aynı gün kuralı 11.11.2026'da kalktı), imza aynı kaldı."""
-    return (1 if hafta_sonu(d) else 0) + sum(dolu >= e for e in ESIK_ODA)
+    """Gecenin fiyat basamağı (0–4). Pazar–Cuma 1.'den, Cumartesi 2.'den başlar (04.12.2026'dan önce Cuma da
+    2.'den); 25, 30, 35 oda satılınca birer basamak çıkar (Paz–Cuma en fazla 4., Cumartesi en fazla 5.).
+    `bugun` = kuralın uygulandığı gün (satış günü); yalnız Cuma kuralının tarihi için kullanılır."""
+    return (1 if hafta_sonu(d, bugun) else 0) + sum(dolu >= e for e in ESIK_ODA)
 
 
 def basamak_eski(d, bugun, dolu):
@@ -2858,7 +2866,7 @@ def build_fiyat(env):
         return f"o gece {n} oda dolu · {BASAMAK_ADI[basamak(d, today, n)]}"
 
     def grup(d):
-        return "Cuma–Cumartesi" if hafta_sonu(d) else "Pazar–Perşembe"
+        return "Cumartesi" if hafta_sonu(d, today) else "Pazar–Cuma"
 
     rooms = [{"k": r[0], "ad": r[1]} for r in FIYAT_ODALAR]
     kanallar, beklenen, gozlem = [], {}, {}
@@ -2940,8 +2948,8 @@ def build_fiyat(env):
              "<div class='fk-small' style='font-weight:700;color:var(--fg);margin:10px 0 4px'>Hangi gece hangi basamak</div>"
              "<table class='fk-week'><thead><tr><th>Gece</th><th class='r'>0–25 oda</th><th class='r'>26–30</th>"
              "<th class='r'>31–35</th><th class='r'>36+</th></tr></thead><tbody>"
-             "<tr><td>Pazar–Perşembe</td><td class='r'>1.</td><td class='r'>2.</td><td class='r'>3.</td><td class='r'>4.</td></tr>"
-             "<tr><td>Cuma–Cumartesi</td><td class='r'>2.</td><td class='r'>3.</td><td class='r'>4.</td><td class='r'>5.</td></tr>"
+             "<tr><td>Pazar–Cuma</td><td class='r'>1.</td><td class='r'>2.</td><td class='r'>3.</td><td class='r'>4.</td></tr>"
+             "<tr><td>Cumartesi</td><td class='r'>2.</td><td class='r'>3.</td><td class='r'>4.</td><td class='r'>5.</td></tr>"
              "</tbody></table>")
     gece = "".join(
         f"<tr{' class=fk-nrm' if basamak(d, today, dol.get(d, 0)) > basamak(d, today, 0) else ''}>"
@@ -3301,7 +3309,7 @@ GUNLUK_JS = r"""<script>
     var items=scopeRows('sales'); var wk=(scope==='week');
     if(!items.length) return "<h2>Oda Satış Fiyatları — "+scopeLabel()+"</h2><div class='ph'>Bu aralıkta oda satışı (giriş) yok.</div>";
     var h="<h2>Oda Satış Fiyatları — "+scopeLabel()+"</h2>"
-      +"<p class='lead'><b>Giriş yapan</b> odalar — fiyatlar <b>TL</b>. <b>Liste</b> = fiyat listesine göre o oda ve gece için en düşük fiyat (Cuma–Cumartesi ve hafta içi ayrı, 7+ gecede uzun konaklama fiyatı). <span class='reason-none'>🔴 Walk-in / Telefon</span> satışı listenin altındaysa kırmızı: <b>indirim yapılmaz</b>, fiyatı uygulamayan satış — incele. Acente kontrat fiyatları farklı olabilir, kırmızı yapılmaz. <b style='color:var(--statbad)'>💵 NAKİT</b> = folyoda nakit tahsilat; listenin altında + nakit en riskli satıştır. Açıklamayı sağa gir — otomatik saklanır.</p>"
+      +"<p class='lead'><b>Giriş yapan</b> odalar — fiyatlar <b>TL</b>. <b>Liste</b> = fiyat listesine göre o oda ve gece için en düşük fiyat (Cumartesi ve diğer günler ayrı, 7+ gecede uzun konaklama fiyatı). <span class='reason-none'>🔴 Walk-in / Telefon</span> satışı listenin altındaysa kırmızı: <b>indirim yapılmaz</b>, fiyatı uygulamayan satış — incele. Acente kontrat fiyatları farklı olabilir, kırmızı yapılmaz. <b style='color:var(--statbad)'>💵 NAKİT</b> = folyoda nakit tahsilat; listenin altında + nakit en riskli satıştır. Açıklamayı sağa gir — otomatik saklanır.</p>"
       +agdl(items.map(function(it){return it.r;}))
       +"<div class='filtbar'>🔎 <input data-sfilt list='agdl' placeholder='Oda / acenta / misafir / rez ara'> "
       +"<label style='display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--sub);cursor:pointer'><input type='checkbox' data-sflag> sadece 🔴 işaretli</label></div>"
