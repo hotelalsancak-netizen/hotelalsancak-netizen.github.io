@@ -2430,7 +2430,7 @@ FIYAT_ODALAR = (  # (anahtar, ad, alt yazı, (1., 2., 3., 4., 5. basamak)) — 0
     ("eko", "Ekonomik", "balkonlu · yalnızca site, telefon, kapı", (3300, 3600, 3800, 4100, 4300)),
     ("stu", "Stüdyo", "mutfaklı", (3500, 3800, 4000, 4300, 4500)),
     ("sup", "Superior", "mutfaklı / mutfaksız", (3700, 4000, 4300, 4500, 4700)),
-    ("dlx", "Deluxe", "mutfaklı / balkonlu", (4100, 4300, 4500, 4800, 5000)),
+    ("dlx", "Deluxe", "mutfaklı / balkonlu", (4000, 4300, 4500, 4800, 5000)),   # 04.12.2026 sahibi: 1. basamak 4.100 → 4.000
     ("sui", "1+1 Suit", "mutfaklı", (4800, 5200, 5500, 5800, 6000)),
 )
 # Satış/gözlem kıyası için: 02.12.2026'dan ÖNCE yapılan satış eski (11.11) listeyle değerlendirilir.
@@ -2467,6 +2467,8 @@ ELLE_FIYAT = {  # sahibinin elle girdiği kısa süreli fiyat: (gece, oda) → m
     # girişi 02.12 08:55Z. 40 € × ~55,5 kur. Dönem bitince satırları sil.
     (dt.date(2026, 12, 7), "stu"): 2220,
     (dt.date(2026, 12, 8), "stu"): 2220,
+    # 10.12 Stüdyo 45 € (sahibi 04.12: "10 aralık 45 euro yaptım, bunlara dokunma"; 7–8'i de yeniden 40 € girdi)
+    (dt.date(2026, 12, 10), "stu"): 2475,
 }
 # Sahibinin elle fiyat girdiği BÜTÜN gece (yılbaşı gibi): her oda tipi korunur; değer, girdiği günün
 # Elektra fiyatının TL karşılığı (panel hedefi). Sahibi "fiyat güncellemesinde bunlara dokunma" (09.11.2026).
