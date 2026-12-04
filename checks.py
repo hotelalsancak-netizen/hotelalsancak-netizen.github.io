@@ -2465,8 +2465,7 @@ ELLE_FIYAT = {  # sahibinin elle girdiği kısa süreli fiyat: (gece, oda) → m
     # 23–24.11 Stüdyo 40 € kaldırıldı: sahibi 18.11 12:35'te Elektra'da listeye döndürdü (GetLog)
     # 7–8.12 Stüdyo 40 € (sahibi 02.12: "haftaya fiyatı 40 euro yaptım, elleme"; "9 Aralık değil"). Elektra
     # girişi 02.12 08:55Z. 40 € × ~55,5 kur. Dönem bitince satırları sil.
-    (dt.date(2026, 12, 7), "stu"): 2220,
-    (dt.date(2026, 12, 8), "stu"): 2220,
+    # 7–8.12 Stüdyo 40 € kaldırıldı: sahibi 04.12 "7–8 Aralık normal fiyatlara çek, 10 Aralık 45 € kalsın"
     # 10.12 Stüdyo 45 € (sahibi 04.12: "10 aralık 45 euro yaptım, bunlara dokunma"; 7–8'i de yeniden 40 € girdi)
     (dt.date(2026, 12, 10), "stu"): 2475,
 }
