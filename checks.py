@@ -3005,6 +3005,17 @@ def build_fiyat(env):
     else:
         duz_html = ""
 
+    # 07.12.2026 sahibi: "1 ocakta hatırlatma yap". 01.01.2027'den itibaren FIYAT_ODALAR hâlâ
+    # Aralık listesiyse (site/reklam fiyatları Aralık'ta kalmış demektir) panoda uyarı çıkar;
+    # FIYAT_ODALAR Ocak listesine çevrilince kendiliğinden kaybolur.
+    ocak_hatirlat = today >= OCAK_LISTE and FIYAT_ODALAR is FIYAT_ODALAR_1111
+    if ocak_hatirlat:
+        duz_html = ("<div style='border:2px solid #d97706;background:#fff7ed;color:#7c2d12;"
+                    "border-radius:10px;padding:12px 14px;margin:0 0 12px;font-size:15px'>"
+                    "<b>⏰ 1 Ocak: siteyi Ocak fiyatına çekme zamanı.</b> Elektra fiyatları kendiliğinden "
+                    "yeni listeye (Stüdyo 3.500) geçti; web sitesi, oda fiyatları sayfası ve reklam "
+                    "metinleri hâlâ Aralık fiyatında. Claude'a <b>“siteyi Ocak fiyatına çek”</b> yazın."
+                    "</div>") + duz_html
     body = (FIYAT_HTML.replace("__DUZ__", duz_html)
             .replace("__KAPI__", kapi).replace("__HAFTA__", hafta)
             .replace("__BANT__", esc(bant(today)[0].upper() + bant(today)[1:]))
@@ -3014,8 +3025,9 @@ def build_fiyat(env):
     n = len(ucuz)
     return {"label": "Fiyat Kontrol", "count": n,
             "count_label": "kanal hedeften ucuz" if n else "kanal hedefte",
-            "tone": "bad" if n else "ok",
-            "sub": ("ucuz: " + ", ".join(sorted(ucuz))) if n else "her kanalda aynı fiyat · bugünün taban fiyatları",
+            "tone": "bad" if (n or ocak_hatirlat) else "ok",
+            "sub": ("⏰ siteyi Ocak fiyatına çek · " if ocak_hatirlat else "")
+                   + (("ucuz: " + ", ".join(sorted(ucuz))) if n else "her kanalda aynı fiyat · bugünün taban fiyatları"),
             "updated": now_str(),
             "html": PAGE("Fiyat / Parite", "Fiyat Kontrol",
                          "her kanalda misafirin gördüğü fiyat · bugün kapıdan taban fiyatlar", body)}
