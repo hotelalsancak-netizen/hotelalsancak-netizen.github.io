@@ -70,5 +70,9 @@
  "20261130.zip.enc": {
   "week": "20261123",
   "sha256": "b0a7ae95e7bfa9d77e04eb0f78184f9d783eeda0ab24ce783a963c005a7f7571"
+ },
+ "20261207.zip.enc": {
+  "week": "20261130",
+  "sha256": "ab47803a0d53f82a4a1da085afa5173a67be701b19020cf4befc364f4f03255d"
  }
 }
