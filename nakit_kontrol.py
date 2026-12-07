@@ -98,7 +98,7 @@ def _olmasi_gereken(x, rezler):
         d = _dolu(rezler, g, satis, x["RESID"])
         ilk = d if ilk is None else ilk
         fiyatlar.append(checks.ELLE_FIYAT.get((g, k))
-                        or oda[3][fn(g, satis.date(), d)] - checks.GECE_INDIRIM.get(g, 0))
+                        or checks.gece_satiri(oda, g)[3][fn(g, satis.date(), d)] - checks.GECE_INDIRIM.get(g, 0))
     return taban, round(sum(fiyatlar) / len(fiyatlar)), ilk
 
 

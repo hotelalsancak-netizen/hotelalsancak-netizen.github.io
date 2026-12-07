@@ -63,7 +63,8 @@ BEKLE_DK = 30
 ODALAR = ("stu", "sup", "dlx", "sui")
 # Fiyat listesi değişince kanallar yeni fiyatı saatler içinde alır (trivago uzak tarihleri daha geç); o arada
 # okumalar sahte "ucuz" çıkar ve çarpan boşuna oynar (02.12: Jolly 5.12'de hâlâ eski Cumartesi 3.302).
-LISTE_DEGISIM = [dt.datetime(2026, 12, 2, 12, 0), dt.datetime(2026, 12, 4, 12, 0), dt.datetime(2026, 12, 4, 14, 0)]   # 04.12: Cuma hafta içi fiyatı   # yeni liste girişleri (İstanbul saati)
+LISTE_DEGISIM = [dt.datetime(2026, 12, 2, 12, 0), dt.datetime(2026, 12, 4, 12, 0), dt.datetime(2026, 12, 4, 14, 0),
+                 dt.datetime(2026, 12, 7, 12, 0), dt.datetime(2027, 1, 1, 0, 0)]   # 07.12: Aralık eski liste; 01.01 Ocak listesi   # 04.12: Cuma hafta içi fiyatı   # yeni liste girişleri (İstanbul saati)
 LISTE_BEKLE_SAAT = 12
 
 

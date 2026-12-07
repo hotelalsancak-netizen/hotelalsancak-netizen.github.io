@@ -2426,27 +2426,40 @@ vergisi rakamı anında güncellensin. Girdikleriniz yalnızca bu tarayıcıda s
 # edilebilir, TL, 1–2 kişi, kahvaltı dahil. Her odanın üç basamağı var; gecenin basamağı tarihe (aynı
 # gün mü, ileri tarih mi), Cumartesi'ye ve o gece satılmış oda sayısına bağlı → basamak().
 # Elektra'da baz fiyat EUR'dur (= TL ÷ günün kuru); fiyat_bandi.py yarım saatte bir uygular.
-FIYAT_ODALAR = (  # (anahtar, ad, alt yazı, (1., 2., 3., 4., 5. basamak)) — 02.12.2026 listesi (11.11 listesi +500 TL)
+# 07.12.2026 (sahibi "eski düzene dön"): Aralık geceleri yeniden 11.11 listesinde (Stüdyo 3.000'den);
+# 1 Ocak 2027 ve sonrası geceler OCAK listesinde (02.12 listesi, Stüdyo 3.500'den, Deluxe 4.000).
+# FIYAT_ODALAR = BUGÜN geçerli liste (panel tabloları, site); gecenin fiyatı gece_satiri() ile tarihe göre seçilir.
+# 1 Ocak'ta FIYAT_ODALAR'ı FIYAT_ODALAR_OCAK yap + siteyi yeniden üret (oda_fiyatlari.py, reklam_sayfasi_hafif.py).
+FIYAT_ODALAR = (  # (anahtar, ad, alt yazı, (1., 2., 3., 4., 5. basamak)) — 11.11.2026 listesi, Aralık 2026 geceleri
+    ("eko", "Ekonomik", "balkonlu · yalnızca site, telefon, kapı", (2800, 3100, 3300, 3600, 3800)),
+    ("stu", "Stüdyo", "mutfaklı", (3000, 3300, 3500, 3800, 4000)),
+    ("sup", "Superior", "mutfaklı / mutfaksız", (3200, 3500, 3800, 4000, 4200)),
+    ("dlx", "Deluxe", "mutfaklı / balkonlu", (3600, 3800, 4000, 4300, 4500)),
+    ("sui", "1+1 Suit", "mutfaklı", (4300, 4700, 5000, 5300, 5500)),
+)
+FIYAT_ODALAR_OCAK = (  # 02.12.2026 listesi (11.11 +500 TL; Deluxe 1. basamak 4.000) — 01.01.2027 ve sonrası geceler
     ("eko", "Ekonomik", "balkonlu · yalnızca site, telefon, kapı", (3300, 3600, 3800, 4100, 4300)),
     ("stu", "Stüdyo", "mutfaklı", (3500, 3800, 4000, 4300, 4500)),
     ("sup", "Superior", "mutfaklı / mutfaksız", (3700, 4000, 4300, 4500, 4700)),
-    ("dlx", "Deluxe", "mutfaklı / balkonlu", (4000, 4300, 4500, 4800, 5000)),   # 04.12.2026 sahibi: 1. basamak 4.100 → 4.000
+    ("dlx", "Deluxe", "mutfaklı / balkonlu", (4000, 4300, 4500, 4800, 5000)),
     ("sui", "1+1 Suit", "mutfaklı", (4800, 5200, 5500, 5800, 6000)),
 )
-# Satış/gözlem kıyası için: 02.12.2026'dan ÖNCE yapılan satış eski (11.11) listeyle değerlendirilir.
-FIYAT_ODALAR_1111 = (
-    ("eko", "Ekonomik", "", (2800, 3100, 3300, 3600, 3800)),
-    ("stu", "Stüdyo", "", (3000, 3300, 3500, 3800, 4000)),
-    ("sup", "Superior", "", (3200, 3500, 3800, 4000, 4200)),
-    ("dlx", "Deluxe", "", (3600, 3800, 4000, 4300, 4500)),
-    ("sui", "1+1 Suit", "", (4300, 4700, 5000, 5300, 5500)),
-)
-LISTE_0212 = dt.date(2026, 12, 2)
+OCAK_LISTE = dt.date(2027, 1, 1)
+FIYAT_ODALAR_1111 = FIYAT_ODALAR          # eski adla kullanan yerler için
+LISTE_0212, LISTE_0712 = dt.date(2026, 12, 2), dt.date(2026, 12, 7)
 
 
 def liste_odalari(gun):
-    """`gun` tarihinde (satış ya da gözlem günü) geçerli fiyat listesi."""
-    return FIYAT_ODALAR_1111 if gun and gun < LISTE_0212 else FIYAT_ODALAR
+    """`gun` tarihinde (satış ya da gözlem günü) geçerli fiyat listesi: 02.12 öncesi ve 07.12'den sonra
+    11.11 listesi, 02–06.12 arası +500 listesi. Gecenin kendisi 2027'deyse gece_satiri() Ocak listesine geçer."""
+    return FIYAT_ODALAR_OCAK if gun and LISTE_0212 <= gun < LISTE_0712 else FIYAT_ODALAR
+
+
+def gece_satiri(oda, d):
+    """Fiyat satırını gecenin tarihine göre düzeltir: 01.01.2027 ve sonrası Ocak listesi."""
+    if d and d >= OCAK_LISTE:
+        return next(r for r in FIYAT_ODALAR_OCAK if r[0] == oda[0])
+    return oda
 
 
 # 02.12.2026 (sahibi): "taban 3500 oluyor", "1 Ocak fiyatlarını şimdiden uygulamak istiyorum" → 11.11 listesinin
@@ -2466,8 +2479,7 @@ ELLE_FIYAT = {  # sahibinin elle girdiği kısa süreli fiyat: (gece, oda) → m
     # 7–8.12 Stüdyo 40 € (sahibi 02.12: "haftaya fiyatı 40 euro yaptım, elleme"; "9 Aralık değil"). Elektra
     # girişi 02.12 08:55Z. 40 € × ~55,5 kur. Dönem bitince satırları sil.
     # 7–8.12 Stüdyo 40 € kaldırıldı: sahibi 04.12 "7–8 Aralık normal fiyatlara çek, 10 Aralık 45 € kalsın"
-    # 10.12 Stüdyo 45 € (sahibi 04.12: "10 aralık 45 euro yaptım, bunlara dokunma"; 7–8'i de yeniden 40 € girdi)
-    (dt.date(2026, 12, 10), "stu"): 2475,
+    # 10.12 Stüdyo 45 € kaldırıldı: sahibi 07.12 "sadece 13 aralık 45 kalsın" (Aralık eski listeye döndü)
     # 13.12 Stüdyo 45 € (sahibi 04.12: "13 aralık 45 yaptım, elleme")
     (dt.date(2026, 12, 13), "stu"): 2475,
 }
@@ -2550,7 +2562,7 @@ def gece_hedef(oda, d, dolu, bugun=None):
     """FIYAT_ODALAR satırı → o gecenin fiyatı (o gece `dolu` oda satılmışken, `bugun` itibarıyla)."""
     if (d, oda[0]) in ELLE_FIYAT:
         return ELLE_FIYAT[(d, oda[0])]
-    return oda[3][basamak(d, bugun or tr_bugun(), dolu)] - GECE_INDIRIM.get(d, 0)
+    return gece_satiri(oda, d)[3][basamak(d, bugun or tr_bugun(), dolu)] - GECE_INDIRIM.get(d, 0)
 
 
 def gece_taban(oda, d, bugun=None, eski=False):
@@ -2560,7 +2572,7 @@ def gece_taban(oda, d, bugun=None, eski=False):
     if (d, oda[0]) in ELLE_FIYAT:
         return ELLE_FIYAT[(d, oda[0])]
     b = (basamak_eski if eski else basamak)(d, bugun or tr_bugun(), 0)
-    return oda[3][b] - GECE_INDIRIM.get(d, 0)
+    return gece_satiri(oda, d)[3][b] - GECE_INDIRIM.get(d, 0)
 
 
 def uzun_taban(k, gece):

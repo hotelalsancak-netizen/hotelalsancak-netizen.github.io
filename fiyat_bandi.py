@@ -158,7 +158,7 @@ def otomatik(e, env, hid, bugun, kuru):
         b0 = checks.basamak(d, bugun, dol.get(d, 0))
         ind = checks.GECE_INDIRIM.get(d, 0)      # sahibin tek gecelik indirimi tabloyu aşağı çeker
         ust = checks.basamak(d, bugun, 10 ** 6)  # o günün en üst basamağı (Paz–Cuma 4., Cumartesi 5.)
-        adaylar = [euro(oda[3][i] - ind) for i in range(b0, ust + 1)]
+        adaylar = [euro(checks.gece_satiri(oda, d)[3][i] - ind) for i in range(b0, ust + 1)]
         taban = adaylar[0]
         if p < taban - PAY:
             if b0 > checks.basamak(d, bugun, 0):
