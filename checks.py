@@ -2513,6 +2513,9 @@ FIYAT_KANALLAR = {
     "enuygun":    ("Enuygun", "Enuygun", 0.28, "%28 · Enuygun'un indirimi", ""),
     "jolly":      ("Jollytur", "JollyTur", 0.20, "%20 · Jolly'nin indirimi", ""),
     "obilet":     ("obilet", None, None, "kanal açık · çarpan 1,16 · obilet kendi %13,3 indirimi", ""),
+    # 08.12.2026 sahibi Elektra'da açtı. İndirimi bilinmiyor (None) → beklenen fiyat hesaplanmaz, yalnız görülen
+    # fiyat ve Elektra durumu gösterilir. Eşleşme: 4 oda × Room Only/Breakfast, hepsi iade edilemez; Ekonomik/Suit yok.
+    "inhores":    ("Inhores", "Inhores", None, "Elektra'da açık (08.12) · eşleşme yalnız iade edilemez, Ekonomik/Suit yok", ""),
     "zenhotels":  ("ZenHotels", None, None, "bağlı değil · toptancıdan", ""),
     "sembo":      ("sembo", None, None, "bağlı değil · Expedia ortağı", ""),
     # trivago'dan okunan diğer satıcılar (fiyat_topla.py → oku_trivago)
@@ -2853,11 +2856,13 @@ def build_fiyat(env):
     gözlem dosyasından, beklenen fiyat Elektra'daki canlı kanal çarpanından gelir; Elektra'da
     biri çarpanı değiştirirse beklenen fiyat hemen sapar. Yanda resepsiyon için kapı fiyatları."""
     today = tr_bugun()
-    factors, elektra_ok = {}, True
+    factors, gondermiyor, elektra_ok = {}, set(), True
     try:
         for c in E.fetch_channel_factors(env):
             if c["active"]:
                 factors[c["name"]] = float(c["factor"] or 1)
+                if not c.get("sendrates"):
+                    gondermiyor.add(c["name"])
     except Exception:
         elektra_ok = False
     obs = fiyat_gozlemler()
@@ -2891,15 +2896,18 @@ def build_fiyat(env):
             f = 1.0
         elif ename:
             f = factors.get(ename)
+        if ename and ename in gondermiyor:
+            etiket = f"⚠ Elektra bu kanala fiyat/müsaitlik GÖNDERMİYOR (Fiyat gönder kapalı) · çarpan {f:g} · " + etiket
         kanallar.append({"k": key, "ad": ad, "etiket": etiket, "acikNot": acik_not,
                          "bagli": ename is not None, "kapali": bool(f and f >= 3),
+                         "gondermiyor": bool(ename and ename in gondermiyor),
                          "bilinmiyor": ename is not None and f is None})
     for d in days:
         iso = d.isoformat()
         beklenen[iso] = {}
         for key, (ad, ename, ind, etiket, acik_not) in FIYAT_KANALLAR.items():
             f = 1.0 if ename == "" else (factors.get(ename) if ename else None)
-            if f is None or f >= 3:
+            if f is None or f >= 3 or ind is None:      # indirimi bilinmeyen kanalın beklenen fiyatı hesaplanmaz
                 continue
             beklenen[iso][key] = {}
             for oda in FIYAT_ODALAR:
@@ -3129,6 +3137,7 @@ __DUZ__
     keys.forEach(function(k){
       var meta=kmap[k]||{ad:k.charAt(0).toUpperCase()+k.slice(1),etiket:'bağlı değil · trivago’dan',bagli:false},o=(obs[k]||{})[selRoom],b=(bek[k]||{})[selRoom];
       if(meta.kapali&&!o){cards.push({rank:5,html:'<div class="fk-card bek"><div class="top"><span class="name">'+esc(meta.ad)+'</span><span class="fk-diff fk-none">kapalı</span></div><div class="meta">Satış durduruldu (Elektra’da kapatıldı)</div></div>'});return;}
+      if(meta.gondermiyor&&!o){cards.push({rank:5,html:'<div class="fk-card bek"><div class="top"><span class="name">'+esc(meta.ad)+'</span><span class="fk-diff fk-none">bağlanıyor</span></div><div class="meta">'+esc(meta.etiket)+'</div></div>'});return;}
       if(!o&&!b)return;
       var p=o?o.p:b[0],diff=p-T,s=st(diff),gor=!!o;
       // 6 saatten eski okuma "ucuz/pahalı" sayılmaz: fiyat o arada değişmiş olabilir (21.11.2026 — Trip 20.11,

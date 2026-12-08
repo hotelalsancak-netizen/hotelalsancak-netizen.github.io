@@ -50,6 +50,7 @@ KANALLAR = {
     "jolly":          ("Jollytur", 83, 38893, (), 1.0),
     "tatilbudur":     ("TatilBudur", 107, 24784, (), 1.0),
     "tatilsepeticom": ("Tatilsepeti", 78, 24226, (), 1.0),
+    "inhores":        ("Inhores", 103, 52621, ("sui",), 1.0),  # 08.12 açıldı; Suit eşleşmesi yok. Okuma gelince eşitlenir
 }
 # Sahibi (21.11.2026): "booking ve expedia 3800 civarında çünkü %20 üye indirimi ve kampanya var, bunlara
 # dokunmayalım; geri kalan tüm kanallar 4000 bandında olsun." Okumaları panoda kalır, satırları yazılmaz.
