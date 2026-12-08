@@ -2513,9 +2513,9 @@ FIYAT_KANALLAR = {
     "enuygun":    ("Enuygun", "Enuygun", 0.28, "%28 · Enuygun'un indirimi", ""),
     "jolly":      ("Jollytur", "JollyTur", 0.20, "%20 · Jolly'nin indirimi", ""),
     "obilet":     ("obilet", None, None, "kanal açık · çarpan 1,16 · obilet kendi %13,3 indirimi", ""),
-    # 08.12.2026 sahibi Elektra'da açtı. İndirimi bilinmiyor (None) → beklenen fiyat hesaplanmaz, yalnız görülen
-    # fiyat ve Elektra durumu gösterilir. Eşleşme: 4 oda × Room Only/Breakfast, hepsi iade edilemez; Ekonomik/Suit yok.
-    "inhores":    ("Inhores", "Inhores", None, "Elektra'da açık (08.12) · eşleşme yalnız iade edilemez, Ekonomik/Suit yok", ""),
+    # 08.12.2026 sahibi Elektra'da açtı, onayıyla: SENDRATES/SENDAVAIL/GETRES açık, çarpan 1,36 → 1,0 ("bütün
+    # kanallar 3.000"), Room Only eşleşmeleri ISDELETED (yalnız kahvaltı dahil). Kendi indirimi yok varsayıldı (0).
+    "inhores":    ("Inhores", "Inhores", 0.0, "08.12 açıldı · çarpan 1,0 (3.000 TL) · yalnız kahvaltı dahil, iade edilemez · Ekonomik ve Deluxe Balkonlu eşlenmedi", ""),
     "zenhotels":  ("ZenHotels", None, None, "bağlı değil · toptancıdan", ""),
     "sembo":      ("sembo", None, None, "bağlı değil · Expedia ortağı", ""),
     # trivago'dan okunan diğer satıcılar (fiyat_topla.py → oku_trivago)
