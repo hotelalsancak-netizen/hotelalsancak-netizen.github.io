@@ -21,6 +21,10 @@ Her kanal × oda türü için (yarım saatte bir, fiyat-bandi.yml):
   4. Yeni % = (1 + eski%) ÷ oran − 1; bir adımda en fazla ADIM puan; [ALT, UST] içinde.
   5. Satır güncellenir (yoksa eklenir), kanal önbelleği temizlenir (resetcache), oda yeniden gönderilir.
 Hiçbir satır silinmez. --kuru: yazmadan göster. --kanal: yalnız biri.
+
+Yakın geceler (08.12.2026, yakin_duzelt): bugün..bugün+2 için son 2 okuma Booking'den aynı yönde ±ESIK sapıyorsa
+o kanal × odada uzun satır bugün+3'ten başlatılır ve o geceler tek günlük satırla düzeltilir (uzun satırın
+en çok YAKIN_TAVAN puan üstüne, hiçbir zaman altına değil). Gerekmedikçe Elektra'ya istek atmaz.
 """
 import argparse
 import datetime as dt
@@ -228,6 +232,119 @@ def calistir(e, hid, anahtar, bugun, simdi, fiyat, gozlem, kuru, zorla=False):
     print(f"   {ad}: {len(degisen)} satır yazıldı, yeniden gönderildi")
 
 
+# ---- Yakın geceler (bugün, yarın, öbür gün) — 08.12.2026 sahibi: "elektradan otomatik fiyatı yükselt" ----
+# Uzun satır bütün geceleri birlikte oynatır; Etstur 08.12 sabah bu gece/yarın için kendi fiyatını %4 indirdi
+# (ileri geceler hedefteydi), TatilBudur/obilet yakın gecelerde hep ~%4,5 ucuz. Çözüm: o kanal × oda için uzun
+# satırın başlangıcı bugün+3'e çekilir, bugün..bugün+2 gece gece TEK GÜNLÜK satırla yazılır (uzun satırın İÇİNE
+# tek günlük satır konamaz, Elektra yok sayar — 13.11). Yapı kendi kendine tutarlı kalır: tek günlükler
+# [X−3, X−1], uzun satır [X, 31.03]; program hiç çalışmasa da boşluk oluşmaz. Yalnız GEREKİNCE yazar.
+YAKIN_TAZE_SAAT = 3      # yalnız son 3 saatin okumaları
+YAKIN_ARDISIK = 2        # aynı gece için son 2 okuma aynı yönde sapmalı (oda dolunca başka oda okunabilir)
+YAKIN_TAVAN = 10.0       # puan — tek günlük satır uzun satırın en fazla bu kadar üstüne çıkar
+
+
+def yakin_duzelt(e, hid, anahtar, bugun, simdi, gozlem, kuru, zorla=False):
+    ad, kanal, hcm, haric, okuma_kat = KANALLAR[anahtar]
+    geceler = [bugun + dt.timedelta(days=i) for i in range(YAKIN_GUN)]
+    booking = {(g.get("zaman", "")[:13], g.get("tarih"), g.get("oda")): g.get("fiyat")
+               for g in gozlem if g.get("kanal") == "booking" and g.get("fiyat")}
+    taze = (simdi - dt.timedelta(hours=YAKIN_TAZE_SAAT)).strftime("%Y-%m-%d %H:%M")
+    okuma = {}   # (oda, gece) → [(zaman, oran)]
+    for g in gozlem:
+        d, k, f, z = checks.pdate(g.get("tarih")), g.get("oda", "stu"), g.get("fiyat"), g.get("zaman", "")
+        if g.get("kanal") != anahtar or k not in ODALAR or k in haric or not f or d not in geceler or z < taze:
+            continue
+        if (d, k) in checks.ELLE_FIYAT or (k == "sui" and "sui" in KANALLAR["booking"][3]):
+            continue
+        if not zorla and any(t <= dt.datetime.strptime(z[:16], "%Y-%m-%d %H:%M") < t + dt.timedelta(hours=LISTE_BEKLE_SAAT)
+                             for t in LISTE_DEGISIM):
+            continue
+        bk = booking.get((z[:13], g.get("tarih"), k))
+        if bk:
+            kat = okuma_kat if ("trivago" in str(g.get("kaynak", "")) or anahtar == "trip") else 1.0
+            okuma.setdefault((k, d), []).append((z, f * kat / bk))
+    # Önce API'siz ön eleme: hiçbir yakın gecede son 2 okuma aynı yönde sapmıyorsa Elektra'ya hiç sorma.
+    aday = {}
+    for (k, d), xs in okuma.items():
+        xs.sort()
+        son = [o for _, o in xs[-YAKIN_ARDISIK:]]
+        if len(son) == YAKIN_ARDISIK and (all(o < 1 - ESIK for o in son) or all(o > 1 + ESIK for o in son)):
+            aday[(k, d)] = xs
+    if not aday:
+        return
+    rows = satirlar(e, hid, kanal)
+    yaz_l, gonderilecek = [], set()
+    for k in ODALAR:
+        hedef_g = {d: xs for (k2, d), xs in aday.items() if k2 == k}
+        if not hedef_g:
+            continue
+        for rt in [rt for rt, _ in FB.ODA_TIPLERI[k]]:
+            uzun = next((s for s in rows if s["ROOMTYPEID"] == rt and str(s["TODATE"])[:10] == SON.isoformat()
+                         and str(s["FROMDATE"])[:10] < str(s["TODATE"])[:10]), None)
+            u_pct = float(uzun["WEEKDAYPERCENT"]) if uzun else 0.0
+            tek = {dt.date.fromisoformat(str(s["FROMDATE"])[:10]): s for s in rows
+                   if s["ROOMTYPEID"] == rt and str(s["FROMDATE"])[:10] == str(s["TODATE"])[:10]}
+            u_bas = dt.date.fromisoformat(str(uzun["FROMDATE"])[:10]) if uzun else None
+            plan = {}   # gece → yeni %
+            for d, xs in sorted(hedef_g.items()):
+                s1 = tek.get(d)
+                if s1 is not None and (u_bas is None or d < u_bas):
+                    cur = float(s1["WEEKDAYPERCENT"])
+                    gc = gecmis(e, hid, s1)
+                    t_deg = gc[-1][0] if gc else ""
+                elif uzun is not None and u_bas <= d:
+                    cur = u_pct
+                    gc = gecmis(e, hid, uzun)
+                    t_deg = gc[-1][0] if gc else ""
+                else:
+                    cur, t_deg = 0.0, ""
+                t_bas = ((dt.datetime.strptime(t_deg, "%Y-%m-%d %H:%M") + dt.timedelta(minutes=BEKLE_DK))
+                         .strftime("%Y-%m-%d %H:%M") if t_deg else "")
+                son = [o for z, o in xs if z > t_bas][-YAKIN_ARDISIK:]
+                if len(son) < YAKIN_ARDISIK or not (all(o < 1 - ESIK for o in son) or all(o > 1 + ESIK for o in son)):
+                    print(f"{ad} {k} {d:%d.%m}: yakın gece · değişiklikten sonra yeterli okuma yok, bekliyorum")
+                    continue
+                oran = son[-1]
+                yeni = round(max(u_pct, min(u_pct + YAKIN_TAVAN, UST, ((1 + cur / 100) / oran - 1) * 100)), 2)
+                if abs(yeni - cur) < 0.5:
+                    continue
+                print(f"{ad} {k} {d:%d.%m}: yakın gece · görülen÷Booking {oran:.3f} · %{cur:g} → %{yeni:g}")
+                plan[d] = yeni
+            if not plan:
+                continue
+            # uzun satır yakın gecelerin içindeyse başlangıcını bugün+3'e çek; aradaki geceler tek günlük olur
+            if uzun is not None and u_bas <= geceler[-1]:
+                r = {k2: uzun[k2] for k2 in ("ID", "HOTELID", "CHANNELID", "ROOMTYPEID", "AVAILABILITYOFFSET")}
+                r.update(FROMDATE=(geceler[-1] + dt.timedelta(days=1)).isoformat(), TODATE=SON.isoformat(),
+                         WEEKDAYPERCENT=u_pct, WEEKENDPERCENT=u_pct, WEEKDAYAMOUNT=0, WEEKENDAMOUNT=0)
+                yaz_l.append(r)
+                kapsa = [d for d in geceler if d >= u_bas]
+            else:
+                kapsa = []
+            for d in geceler:
+                if d not in plan and d not in kapsa:
+                    continue
+                pct = plan.get(d, u_pct)
+                s1 = tek.get(d)
+                if s1 is not None:
+                    r = {k2: s1[k2] for k2 in ("ID", "HOTELID", "CHANNELID", "ROOMTYPEID", "AVAILABILITYOFFSET")}
+                else:
+                    r = {"HOTELID": hid, "CHANNELID": kanal, "ROOMTYPEID": rt, "AVAILABILITYOFFSET": 0}
+                r.update(FROMDATE=d.isoformat(), TODATE=d.isoformat(), WEEKDAYPERCENT=pct, WEEKENDPERCENT=pct,
+                         WEEKDAYAMOUNT=0, WEEKENDAMOUNT=0)
+                yaz_l.append(r)
+            gonderilecek.add(rt)
+    if not yaz_l or kuru:
+        return
+    for r in yaz_l:          # sıra önemli: önce uzun satır kısalır, sonra tek günlükler eklenir
+        kaydet(e, r)
+    requests.get(f"https://channelmanager.elektraweb.com/booking?hotelId={hid}&action=resetcache"
+                 "&resetCacheByHotel=true", headers={"Authorization": e.token}, timeout=60)
+    for rt in gonderilecek:
+        gonder(e, hid, kanal, hcm, rt, bugun, geceler[-1] + dt.timedelta(days=1))
+    print(f"   {ad}: yakın geceler {len(yaz_l)} satır yazıldı, yeniden gönderildi")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--kuru", action="store_true")
@@ -249,6 +366,10 @@ def main():
             calistir(e, hid, k, bugun, simdi, fiyat, gozlem, a.kuru, a.zorla and bool(a.kanal))
         except Exception as ex:      # biri bozulursa öbürleri yine çalışsın
             print(f"{k}: HATA {ex}")
+        try:
+            yakin_duzelt(e, hid, k, bugun, simdi, gozlem, a.kuru, a.zorla and bool(a.kanal))
+        except Exception as ex:
+            print(f"{k} yakın geceler: HATA {ex}")
 
 
 if __name__ == "__main__":
