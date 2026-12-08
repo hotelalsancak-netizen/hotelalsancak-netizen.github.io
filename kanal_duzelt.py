@@ -249,6 +249,10 @@ def yakin_duzelt(e, hid, anahtar, bugun, simdi, gozlem, kuru, zorla=False):
     geceler = [bugun + dt.timedelta(days=i) for i in range(YAKIN_GUN)]
     booking = {(g.get("zaman", "")[:13], g.get("tarih"), g.get("oda")): g.get("fiyat")
                for g in gozlem if g.get("kanal") == "booking" and g.get("fiyat")}
+    bk_liste = {}
+    for g in gozlem:
+        if g.get("kanal") == "booking" and g.get("fiyat") and "trivago" not in str(g.get("kaynak", "")):
+            bk_liste.setdefault((g.get("tarih"), g.get("oda", "stu")), []).append((g.get("zaman", ""), g["fiyat"]))
     taze = (simdi - dt.timedelta(hours=YAKIN_TAZE_SAAT)).strftime("%Y-%m-%d %H:%M")
     okuma = {}   # (oda, gece) → [(zaman, oran)]
     for g in gozlem:
@@ -261,6 +265,13 @@ def yakin_duzelt(e, hid, anahtar, bugun, simdi, gozlem, kuru, zorla=False):
                              for t in LISTE_DEGISIM):
             continue
         bk = booking.get((z[:13], g.get("tarih"), k))
+        if not bk:
+            # o saatte Booking okunamadıysa (08.12 12:30) ±3 saat içindeki en yakın Booking okuması
+            yakin = [(abs((dt.datetime.strptime(bz[:16], "%Y-%m-%d %H:%M")
+                           - dt.datetime.strptime(z[:16], "%Y-%m-%d %H:%M")).total_seconds()), bf)
+                     for bz, bf in bk_liste.get((g.get("tarih"), k), [])]
+            yakin = [x for x in yakin if x[0] <= YAKIN_TAZE_SAAT * 3600]
+            bk = min(yakin)[1] if yakin else None
         if bk:
             kat = okuma_kat if ("trivago" in str(g.get("kaynak", "")) or anahtar == "trip") else 1.0
             okuma.setdefault((k, d), []).append((z, f * kat / bk))
@@ -306,6 +317,19 @@ def yakin_duzelt(e, hid, anahtar, bugun, simdi, gozlem, kuru, zorla=False):
                     print(f"{ad} {k} {d:%d.%m}: yakın gece · değişiklikten sonra yeterli okuma yok, bekliyorum")
                     continue
                 oran = son[-1]
+                # Yanıt denetimi: bu gece zaten uzun satırın üstüne çıkarıldıysa ve değişiklikten önceki okumalara
+                # göre fiyat beklenen yönde yarı yol bile gitmediyse kanal yansıtmıyor (ör. trivago'daki TatilBudur
+                # okuması aslında Etstur'un sattığı oda) → bir daha yükseltme, bekle.
+                if cur > u_pct + 0.5 and t_deg and not zorla:
+                    once = [o for z, o in xs if z < t_deg][-YAKIN_ARDISIK:]
+                    if once:
+                        r0 = statistics.median(once)
+                        onceki_pct = gc[-2][1] if len(gc) >= 2 else u_pct
+                        bek = r0 * (1 + cur / 100) / (1 + onceki_pct / 100)
+                        if abs(bek - r0) > 0.01 and (oran - r0) / (bek - r0) < 0.5:
+                            print(f"{ad} {k} {d:%d.%m}: yakın gece · %{cur:g} yazıldı ama kanala yansımadı "
+                                  f"(önce {r0:.3f}, şimdi {oran:.3f}, beklenen {bek:.3f}) · bir daha yükseltmiyorum")
+                            continue
                 yeni = round(max(u_pct, min(u_pct + YAKIN_TAVAN, UST, ((1 + cur / 100) / oran - 1) * 100)), 2)
                 if abs(yeni - cur) < 0.5:
                     continue
