@@ -2485,7 +2485,10 @@ ELLE_FIYAT = {  # sahibinin elle girdiği kısa süreli fiyat: (gece, oda) → m
 # Sahibinin elle fiyat girdiği BÜTÜN gece (yılbaşı gibi): her oda tipi korunur; değer, girdiği günün
 # Elektra fiyatının TL karşılığı (panel hedefi). Sahibi "fiyat güncellemesinde bunlara dokunma" (09.11.2026).
 ELLE_GECE = {
-    dt.date(2026, 12, 31): {"eko": 3300, "stu": 3500, "sup": 3800, "dlx": 4000, "sui": 5000},  # yılbaşı
+    # 11.12.2026 sahibi "yükseltelim, geçen seneki fiyatlara da bak" + "1 gün öncesine de": 31.12.2025 54 oda (tam),
+    # son gün tek gece satışlar Stüdyo 5.300–6.000, Deluxe 6.800, Suit 7.200–8.000 TL (2025 TL'si). 11.12'de 31.12 = 32 oda.
+    dt.date(2026, 12, 30): {"eko": 3300, "stu": 3500, "sup": 3800, "dlx": 4000, "sui": 5000},  # yılbaşı arifesi
+    dt.date(2026, 12, 31): {"eko": 4700, "stu": 5000, "sup": 5300, "dlx": 5500, "sui": 6500},  # yılbaşı
 }
 ELLE_FIYAT.update({(d, k): v for d, odalar in ELLE_GECE.items() for k, v in odalar.items()})
 # Uzun konaklama 27.10 listesinde değişmedi: taban = 24.10 listesinin Paz–Pzt normal fiyatı,
