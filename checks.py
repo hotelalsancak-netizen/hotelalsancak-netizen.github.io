@@ -2489,6 +2489,8 @@ ELLE_GECE = {
     # son gün tek gece satışlar Stüdyo 5.300–6.000, Deluxe 6.800, Suit 7.200–8.000 TL (2025 TL'si). 11.12'de 31.12 = 32 oda.
     dt.date(2026, 12, 30): {"eko": 3300, "stu": 3500, "sup": 3800, "dlx": 4000, "sui": 5000},  # yılbaşı arifesi
     dt.date(2026, 12, 31): {"eko": 4700, "stu": 5000, "sup": 5300, "dlx": 5500, "sui": 6500},  # yılbaşı
+    # 11.12 sahibi "1 ocak fiyatını da yükselt": 01.01.2026 girişler Stüdyo 3.170–3.520, Sup 3.700–4.500, Suit 5.000 (2025 TL)
+    dt.date(2027, 1, 1): {"eko": 4000, "stu": 4300, "sup": 4600, "dlx": 4800, "sui": 5800},
 }
 ELLE_FIYAT.update({(d, k): v for d, odalar in ELLE_GECE.items() for k, v in odalar.items()})
 # Uzun konaklama 27.10 listesinde değişmedi: taban = 24.10 listesinin Paz–Pzt normal fiyatı,
