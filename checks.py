@@ -3142,6 +3142,13 @@ __DUZ__
       // 6 saatten eski okuma "ucuz/pahalı" sayılmaz: fiyat o arada değişmiş olabilir (21.11.2026 — Trip 20.11,
       // Tatilsepeti 15.11 okumaları günler sonra kırmızı "ucuz" görünüyordu; Trip'te gerçek fiyat 4.250'ydi).
       var eski=gor&&o.t&&(Date.now()-new Date(o.t.replace(' ','T')).getTime())>6*3600e3;
+      // 11.12.2026 (sahibi: "güncel değil fiyatlar, bunları düzenle"): trivago bazı kanalları o gece için göstermiyor
+      // (Trip/Enuygun). O gece taze okuma yoksa aynı kanalın başka gecedeki en yeni taze okumasının hedefe oranı kullanılır.
+      var vek=null;
+      if((eski||!o)&&selRoom!=='eko'){D.days.forEach(function(dd){var oo=((D.gozlem[dd.iso]||{})[k]||{})[selRoom],hh=dd.hedef[selRoom];
+        if(!oo||!oo.t||!hh)return;if((Date.now()-new Date(oo.t.replace(' ','T')).getTime())>6*3600e3)return;
+        if(!vek||oo.t>vek.o.t)vek={o:oo,d:dd,h:hh};});}
+      if(vek){p=T*vek.o.p/vek.h;diff=p-T;s=st(diff);gor=true;eski=false;}
       if(selRoom==='eko'&&k!=='site'&&o)s='low';
       if(gor&&!eski)cnt[s]++;else cnt.bek++;
       var acik=o&&o.acik?o.acik:(b&&b[1]?b[1]:null);
@@ -3149,12 +3156,13 @@ __DUZ__
       if(o&&o.uyesiz)lines+='<div class="meta">üye fiyatı (yukarıda) · üye olmayan misafir: '+fmt(o.uyesiz)+' ₺ (trivago bunu gösterir)</div>';
       if(acik&&meta.acikNot)lines+='<div class="meta">'+esc(meta.acikNot)+': '+fmt(acik)+' ₺</div>';
       if(selRoom==='eko'&&k!=='site'&&o)lines+='<div class="meta" style="color:var(--statbad);font-weight:700">Ekonomik oda burada satılmamalı</div>';
-      lines+='<div class="meta">'+(gor?('görüldü: '+esc(o.src)+' · '+esc(kisa(o.t))):'<b>hesaplanan</b> · gerçek fiyat henüz okunmadı')+'</div>';
+      if(vek)lines+='<div class="meta">bu gece için okuma yok · '+esc(kisa(vek.d.iso))+' gecesi '+fmt(vek.o.p)+' ₺ görüldü (hedef '+fmt(vek.h)+') → bu geceye oranlandı · '+esc(vek.o.src)+' · '+esc(kisa(vek.o.t))+'</div>';
+      else lines+='<div class="meta">'+(gor?('görüldü: '+esc(o.src)+' · '+esc(kisa(o.t))):'<b>hesaplanan</b> · gerçek fiyat henüz okunmadı')+'</div>';
       var rank=eski?4:gor?({low:0,high:1,ok:2}[s]):3;
       var chip=eski?'<span class="fk-diff fk-none">güncel değil</span>':gor?'<span class="fk-diff fk-'+s+'">'+(diff>0?'+':'')+fmt(diff)+'</span>':'<span class="fk-diff fk-none">hesap</span>';
       // sahibi (21.11): "panelde bir fiyat güncel değilse bu fiyatın aktif olmadığını belirtelim"
       if(eski)lines='<div class="meta" style="font-weight:700">Bu fiyat güncel değil — son okuma '+esc(kisa(o.t))+'. Şu an bu fiyattan satılmıyor olabilir; yeni okuma bekleniyor.</div>'+lines;
-      cards.push({rank:rank,diff:diff,html:'<div class="fk-card'+(gor&&!eski?'':' bek')+'"><div class="top"><span class="name">'+esc(meta.ad)+'</span>'+chip+'</div><div class="price"'+(eski?' style="text-decoration:line-through;opacity:.45"':'')+'>'+(gor?'':'≈ ')+fmt(p)+' ₺</div>'+lines+'</div>'});
+      cards.push({rank:rank,diff:diff,html:'<div class="fk-card'+(gor&&!eski?'':' bek')+'"><div class="top"><span class="name">'+esc(meta.ad)+'</span>'+chip+'</div><div class="price"'+(eski?' style="text-decoration:line-through;opacity:.45"':'')+'>'+(gor&&!vek?'':'≈ ')+fmt(p)+' ₺</div>'+lines+'</div>'});
     });
     cards.sort(function(a,b){return a.rank-b.rank||(a.diff||0)-(b.diff||0)});
     document.getElementById('fkCards').innerHTML=cards.map(function(c){return c.html}).join('')||'<div class="empty">Bu oda ve tarih için veri yok.</div>';
