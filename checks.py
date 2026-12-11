@@ -2514,7 +2514,7 @@ FIYAT_KANALLAR = {
     "obilet":     ("obilet", None, None, "kanal açık · çarpan 1,16 · obilet kendi %13,3 indirimi", ""),
     # 08.12.2026 sahibi Elektra'da açtı, onayıyla: SENDRATES/SENDAVAIL/GETRES açık, çarpan 1,36 → 1,0 ("bütün
     # kanallar 3.000"), Room Only eşleşmeleri ISDELETED (yalnız kahvaltı dahil). Kendi indirimi yok varsayıldı (0).
-    "inhores":    ("Inhores", "Inhores", 0.0, "çarpan 1,0 · indirim yok, misafir Elektra fiyatını görür (Inhores komisyonu %15 bizden düşer) · yalnız Kahvaltılı İade Edilemez plan · 10.12 31 €'luk rezervasyon eski Sadece Oda planından geldi (plan silindi)", ""),
+    "inhores":    ("Inhores", "Inhores", 0.10, "Genel indirim %10 (11.12, tüm odalar, süresiz) · Elektra çarpanı 1,115 · Inhores komisyonu %15 bizden düşer · yalnız Kahvaltılı İade Edilemez plan", ""),
     "zenhotels":  ("ZenHotels", None, None, "bağlı değil · toptancıdan", ""),
     "sembo":      ("sembo", None, None, "bağlı değil · Expedia ortağı", ""),
     # trivago'dan okunan diğer satıcılar (fiyat_topla.py → oku_trivago)
