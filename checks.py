@@ -2481,11 +2481,7 @@ ELLE_FIYAT = {  # sahibinin elle girdiği kısa süreli fiyat: (gece, oda) → m
     # 7–8.12 Stüdyo 40 € kaldırıldı: sahibi 04.12 "7–8 Aralık normal fiyatlara çek, 10 Aralık 45 € kalsın"
     # 10.12 Stüdyo 45 € kaldırıldı: sahibi 07.12 "sadece 13 aralık 45 kalsın" (Aralık eski listeye döndü)
     # 13–14.12 Stüdyo 45 € kaldırıldı: sahibi 10.12 Elektra'da 3.000'e (liste) geri çekti
-    # 20–22.12 Stüdyo 45 € (sahibi 15.12: "gelecek hafta 3 gün 45 euroya fiyat indirdim, bunları elleme").
-    # 45 € × ~55,05 kur. Dönem bitince satırları sil.
-    (dt.date(2026, 12, 20), "stu"): 2477,
-    (dt.date(2026, 12, 21), "stu"): 2477,
-    (dt.date(2026, 12, 22), "stu"): 2477,
+    # 20–22.12 Stüdyo 45 € kaldırıldı: sahibi 16.12 "20 pazartesi 54.61 yaptım … her zamanki fiyat, normal gitsin; 21–22 hâlâ 45"
 }
 # Sahibinin elle fiyat girdiği BÜTÜN gece (yılbaşı gibi): her oda tipi korunur; değer, girdiği günün
 # Elektra fiyatının TL karşılığı (panel hedefi). Sahibi "fiyat güncellemesinde bunlara dokunma" (09.11.2026).
