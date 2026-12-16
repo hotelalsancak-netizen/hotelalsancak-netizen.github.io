@@ -2430,7 +2430,10 @@ vergisi rakamı anında güncellensin. Girdikleriniz yalnızca bu tarayıcıda s
 # 1 Ocak 2027 ve sonrası geceler OCAK listesinde (02.12 listesi, Stüdyo 3.500'den, Deluxe 4.000).
 # FIYAT_ODALAR = BUGÜN geçerli liste (panel tabloları, site); gecenin fiyatı gece_satiri() ile tarihe göre seçilir.
 # 1 Ocak'ta FIYAT_ODALAR'ı FIYAT_ODALAR_OCAK yap + siteyi yeniden üret (oda_fiyatlari.py, reklam_sayfasi_hafif.py).
-FIYAT_ODALAR = (  # (anahtar, ad, alt yazı, (1., 2., 3., 4., 5. basamak)) — 11.11.2026 listesi, Aralık 2026 geceleri
+# 16.12.2026 (sahibi): "şimdilik taban 3.500 — Stüdyo Mutfaklı 3.500, 30 odaya kadar; sonra 3.800, 40 odadan sonra
+# 4.000; Cumartesi bir basamak üstten (3.800)". Rakipler (Mira, HAY, Volley) %7–120 pahalı. → 16.12'den itibaren BÜTÜN
+# geceler Ocak listesinde, eşikler 30 ve 40 (ESIK_ODA_1612). "Ocaktan itibaren taban 4.000 olacak ama şimdi yapmayalım".
+FIYAT_ODALAR_1111 = (  # (anahtar, ad, alt yazı, (1., 2., 3., 4., 5. basamak)) — 11.11.2026 listesi, 7–15.12 satışları
     ("eko", "Ekonomik", "balkonlu · yalnızca site, telefon, kapı", (2800, 3100, 3300, 3600, 3800)),
     ("stu", "Stüdyo", "mutfaklı", (3000, 3300, 3500, 3800, 4000)),
     ("sup", "Superior", "mutfaklı / mutfaksız", (3200, 3500, 3800, 4000, 4200)),
@@ -2445,19 +2448,24 @@ FIYAT_ODALAR_OCAK = (  # 02.12.2026 listesi (11.11 +500 TL; Deluxe 1. basamak 4.
     ("sui", "1+1 Suit", "mutfaklı", (4800, 5200, 5500, 5800, 6000)),
 )
 OCAK_LISTE = dt.date(2027, 1, 1)
-FIYAT_ODALAR_1111 = FIYAT_ODALAR          # eski adla kullanan yerler için
+FIYAT_ODALAR = FIYAT_ODALAR_OCAK          # 16.12.2026'dan beri bugün geçerli liste (panel, site)
 LISTE_0212, LISTE_0712 = dt.date(2026, 12, 2), dt.date(2026, 12, 7)
+LISTE_1612 = dt.date(2026, 12, 16)        # bu günden itibaren: Ocak listesi + 30/40 oda eşiği
+ESIK_ODA_1612 = (30, 40)
 
 
 def liste_odalari(gun):
     """`gun` tarihinde (satış ya da gözlem günü) geçerli fiyat listesi: 02.12 öncesi ve 07.12'den sonra
     11.11 listesi, 02–06.12 arası +500 listesi. Gecenin kendisi 2027'deyse gece_satiri() Ocak listesine geçer."""
-    return FIYAT_ODALAR_OCAK if gun and LISTE_0212 <= gun < LISTE_0712 else FIYAT_ODALAR
+    if gun and (LISTE_0212 <= gun < LISTE_0712 or gun >= LISTE_1612):
+        return FIYAT_ODALAR_OCAK
+    return FIYAT_ODALAR_1111
 
 
-def gece_satiri(oda, d):
-    """Fiyat satırını gecenin tarihine göre düzeltir: 01.01.2027 ve sonrası Ocak listesi."""
-    if d and d >= OCAK_LISTE:
+def gece_satiri(oda, d, bugun=None):
+    """Fiyat satırını gecenin tarihine göre düzeltir: 01.01.2027 ve sonrası Ocak listesi; 16.12.2026'dan
+    itibaren (o gün ve sonra yapılan satışlar için) 16.12 ve sonraki geceler de Ocak listesi."""
+    if d and (d >= OCAK_LISTE or (d >= LISTE_1612 and (bugun or tr_bugun()) >= LISTE_1612)):
         return next(r for r in FIYAT_ODALAR_OCAK if r[0] == oda[0])
     return oda
 
@@ -2551,7 +2559,10 @@ def hafta_sonu(d, bugun=None):
 def basamak(d, bugun, dolu):
     """Gecenin fiyat basamağı (0–4). Pazar–Cuma 1.'den, Cumartesi 2.'den başlar (04.12.2026'dan önce Cuma da
     2.'den); 25, 30, 35 oda satılınca birer basamak çıkar (Paz–Cuma en fazla 4., Cumartesi en fazla 5.).
-    `bugun` = kuralın uygulandığı gün (satış günü); yalnız Cuma kuralının tarihi için kullanılır."""
+    `bugun` = kuralın uygulandığı gün (satış günü); yalnız Cuma kuralının tarihi için kullanılır.
+    16.12.2026'dan itibaren: yalnız 30 ve 40 oda eşiği (Paz–Cuma en fazla 3., Cumartesi en fazla 4.)."""
+    if bugun >= LISTE_1612:
+        return (1 if d.weekday() == 5 else 0) + sum(dolu >= e for e in ESIK_ODA_1612)
     return (1 if hafta_sonu(d, bugun) else 0) + sum(dolu >= e for e in ESIK_ODA)
 
 
@@ -2966,18 +2977,19 @@ def build_fiyat(env):
         f"<div class='fk-drow'><div class='fk-room'>{esc(r[1])}<small>{esc(r[2])}</small></div>"
         f"<div class='fk-dp'><span class='fk-big'>{_tl(gece_hedef(r, today, dol.get(today, 0), today))}<i>₺</i></span></div></div>"
         for r in FIYAT_ODALAR)
-    bas = "".join(f"<th class='r'>{i + 1}.</th>" for i in range(len(BASAMAK_ADI)))   # dar sütun: 5 basamak sığsın
+    NB = 4   # 16.12.2026 kuralı: Paz–Cuma 1.–3., Cumartesi 2.–4. basamak
+    bas = "".join(f"<th class='r'>{i + 1}.</th>" for i in range(NB))
     satir = "".join(
         f"<tr><td>{esc(r[1])}</td>" + "".join(
-            f"<td class='r{' fk-now' if i == b_bugun else ''}'>{_tl(r[3][i])}</td>" for i in range(len(BASAMAK_ADI))) + "</tr>"
+            f"<td class='r{' fk-now' if i == b_bugun else ''}'>{_tl(r[3][i])}</td>" for i in range(NB)) + "</tr>"
         for r in FIYAT_ODALAR)
     hafta = ("<div class='fk-small' style='font-weight:700;color:var(--fg);margin:8px 0 4px'>Fiyat basamakları</div>"
              f"<table class='fk-week'><thead><tr><th>Oda · basamak</th>{bas}</tr></thead><tbody>{satir}</tbody></table>"
              "<div class='fk-small' style='font-weight:700;color:var(--fg);margin:10px 0 4px'>Hangi gece hangi basamak</div>"
-             "<table class='fk-week'><thead><tr><th>Gece</th><th class='r'>0–25 oda</th><th class='r'>26–30</th>"
-             "<th class='r'>31–35</th><th class='r'>36+</th></tr></thead><tbody>"
-             "<tr><td>Pazar–Cuma</td><td class='r'>1.</td><td class='r'>2.</td><td class='r'>3.</td><td class='r'>4.</td></tr>"
-             "<tr><td>Cumartesi</td><td class='r'>2.</td><td class='r'>3.</td><td class='r'>4.</td><td class='r'>5.</td></tr>"
+             "<table class='fk-week'><thead><tr><th>Gece</th><th class='r'>0–30 oda</th><th class='r'>31–40</th>"
+             "<th class='r'>41+</th></tr></thead><tbody>"
+             "<tr><td>Pazar–Cuma</td><td class='r'>1.</td><td class='r'>2.</td><td class='r'>3.</td></tr>"
+             "<tr><td>Cumartesi</td><td class='r'>2.</td><td class='r'>3.</td><td class='r'>4.</td></tr>"
              "</tbody></table>")
     gece = "".join(
         f"<tr{' class=fk-nrm' if basamak(d, today, dol.get(d, 0)) > basamak(d, today, 0) else ''}>"

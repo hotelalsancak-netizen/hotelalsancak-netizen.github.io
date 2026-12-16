@@ -181,7 +181,7 @@ def otomatik(e, env, hid, bugun, kuru):
     for k, v in neden.items():
         sayi.setdefault((ODA[k[1]][1], v), []).append(k[0])
     for (ad, v), gunler in sorted(sayi.items()):
-        aciklama = {"aynı gün": "gece yarısı aynı gün fiyatına geçti", "doluluk": "25/30/35 oda · üst basamak",
+        aciklama = {"aynı gün": "gece yarısı aynı gün fiyatına geçti", "doluluk": "30/40 oda · üst basamak",
                     "taban": "tabanın altındaydı (yeni liste ya da kur) · tabana çıkarıldı", "kur": "euro yükseldi · € indirildi"}[v]
         print(f"{ad}: {len(gunler)} gece ({min(gunler)} – {max(gunler)}) · {aciklama}")
     yaz_hedefler(e, hid, bekle, simdi, kuru)
