@@ -294,18 +294,19 @@ Merhaba, ben [ad], Alsancak'taki Riva Hotel'den. İzmir'e iş için gelen ekiple
 Fuar firmasına ek: "Fuar İzmir'e Alsancak'tan İZBAN'la aktarmasız gidiliyor; fuar haftası oteller erken doluyor, tarihlerinizi şimdiden bloke edebiliriz."
 
 ESKİ MÜŞTERİ — telefonda (1 dk)
-Merhaba, ben [ad], Riva Hotel Alsancak'tan. [Firma] ekibinizi geçen dönem ağırlamıştık, teşekkür ederiz. Kış aylarında İzmir'e gelecek çalışanınız ya da projeniz var mı? 7+ gece mutfaklı stüdyo 3.200 TL, 14+ gece 3.000, 28+ gece 2.800 TL; temizlik ve faturalar dahil, fatura kesiyoruz. Fiyatları e-postayla göndereyim mi?
+Merhaba, ben [ad], Riva Hotel Alsancak'tan. [Firma] ekibinizi geçen dönem ağırlamıştık, teşekkür ederiz. Kış aylarında İzmir'e gelecek çalışanınız ya da projeniz var mı? 7 gece ve üzeri mutfaklı stüdyo gecelik 3.300 TL (aylık dahil); temizlik ve faturalar dahil, fatura kesiyoruz. Fiyatları e-postayla göndereyim mi?
 
 AÇILMAZSA — WhatsApp / SMS
-Merhaba, Riva Hotel Alsancak'tan [ad]. Kış dönemi için firmalara uzun konaklama fiyatımız var: mutfaklı oda, 7+ gece 3.200 TL, 28+ gece 2.800 TL; temizlik ve faturalar dahil, şirkete fatura. Ayrıntı: www.rivaalsancak.com/uzun-konaklama.html — 0232 464 64 02
+Merhaba, Riva Hotel Alsancak'tan [ad]. Kış dönemi için firmalara uzun konaklama fiyatımız var: mutfaklı oda, 7 gece ve üzeri gecelik 3.300 TL'den; temizlik ve faturalar dahil, şirkete fatura. Ayrıntı: www.rivaalsancak.com/uzun-konaklama.html — 0232 464 64 02
 
 E-POSTA (aramadan sonra) — Konu: Riva Hotel Alsancak — kurumsal uzun konaklama fiyatları (Aralık 2026 – Mart 2027)
 Sayın [Ad Soyad], bugünkü görüşmemiz için teşekkür ederim. Riva Hotel Alsancak — 1454 Sokak No:11, Alsancak/İzmir; Alsancak İZBAN'a ve Kordon'a yürüme mesafesi, 55 oda, 42'si mutfaklı.
 Uzun konaklama (gecelik, KDV dahil, 31.03.2027'ye kadar):
-• Stüdyo mutfaklı: 7–13 gece 3.200 · 14–27 gece 3.000 · 28+ gece 2.800 TL
-• Superior mutfaklı: 3.400 / 3.200 / 3.000 TL
-• Deluxe mutfaklı: 3.600 / 3.400 / 3.200 TL
-• 1+1 Suit (4 kişi): 4.200 / 4.000 / 3.800 TL
+7 gece ve üzeri (aylık dahil) gecelik:
+• Stüdyo mutfaklı: 3.300 TL
+• Superior mutfaklı: 3.500 TL
+• Deluxe mutfaklı: 3.700 TL
+• 1+1 Suit (4 kişi): 4.300 TL
 Fiyata dahil: günlük temizlik, çarşaf-havlu, elektrik-su-ısınma, Wi-Fi, 24 saat resepsiyon ve güvenlik. Firmanıza fatura kesilir.
 Ayrıntı ve fotoğraflar: https://www.rivaalsancak.com/uzun-konaklama.html
 Rezervasyon: [ad] · 0232 464 64 02 · WhatsApp 0533 167 44 56 · info@rivaalsancak.com

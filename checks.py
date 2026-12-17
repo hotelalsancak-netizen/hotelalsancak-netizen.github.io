@@ -2509,6 +2509,10 @@ ELLE_FIYAT.update({(d, k): v for d, odalar in ELLE_GECE.items() for k, v in odal
 # 7+ / 14+ / 28+ gece −300 / −500 / −700 TL (site uzun_konaklama.py da bunu okur).
 UZUN_BAZ = {"stu": 3500, "sup": 3700, "dlx": 3900, "sui": 4500}
 UZUN_INDIRIM = ((28, 700), (14, 500), (7, 300))
+# 17.12.2026 (sahibi): "şu an 3.500 7 gün ve altı için", "7 gün ve sonrası için 3.300" → onay "evet".
+# 7 gece ve üzeri (aylık dahil) tek gecelik fiyat; basamak yok. 17.12'den önceki satışlar eski kuralla.
+UZUN_TEK = {"stu": 3300, "sup": 3500, "dlx": 3700, "sui": 4300}
+UZUN_TEK_TARIH, UZUN_TEK_GECE = dt.date(2026, 12, 17), 7
 UYESIZ_OKUMA = {"hotels": 0.10}   # bu kanalın trivago okuması üye indirimi olmadan; üye indirimi oranı
 FIYAT_TOLERANS = 40     # hedeften ±40 TL "hedefte" sayılır (kanallar Euro'yu kendi kuruyla çevirir)
 GUN_ADI = ("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar")
@@ -2597,8 +2601,11 @@ def gece_taban(oda, d, bugun=None, eski=False):
     return gece_satiri(oda, d)[3][b] - GECE_INDIRIM.get(d, 0)
 
 
-def uzun_taban(k, gece):
-    """Uzun konaklamada (7+ gece) gecelik taban; uzun konaklama yoksa None."""
+def uzun_taban(k, gece, satis=None):
+    """Uzun konaklamada (7+ gece) gecelik taban; uzun konaklama yoksa None. satis: satış günü
+    (17.12.2026'dan beri UZUN_TEK; öncesi UZUN_BAZ − UZUN_INDIRIM)."""
+    if (satis or tr_bugun()) >= UZUN_TEK_TARIH:
+        return UZUN_TEK.get(k) if gece >= UZUN_TEK_GECE else None
     for n, ind in UZUN_INDIRIM:
         if gece >= n and k in UZUN_BAZ:
             return UZUN_BAZ[k] - ind
@@ -3652,10 +3659,10 @@ def satis_liste_fiyati(a):
     if not oda or not ci:
         return None
     gece = int(num(a.get("NIGHT")) or ((co - ci).days if co else 1) or 1)
-    ut = uzun_taban(k, gece)
+    satis = pdate(a.get("CREATEDATE")) or ci
+    ut = uzun_taban(k, gece, satis)
     if ut:
         return ut
-    satis = pdate(a.get("CREATEDATE")) or ci
     if satis < LISTE_TARIHI:
         return None            # 27.10 listesinden önceki satış: o günkü kural farklıydı (indirim serbestti)
     if satis < ILK_BASAMAK_04_11:
