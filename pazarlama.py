@@ -289,7 +289,7 @@ FUAR_TAKVIMI = [
 
 ARAMA_METNI = """YENİ FİRMA — telefonda (1,5 dk)
 Merhaba, ben [ad], Alsancak'taki Riva Hotel'den. İzmir'e iş için gelen ekiplerin konaklamasıyla kim ilgileniyor, onunla görüşebilir miyim? (insan kaynakları / idari işler / satın alma / proje müdürü)
-— Şirketinizin İzmir'de [proje / fuar / denetim / ziyaret] olduğunu gördüm. Alsancak'ta, İZBAN'a yürüme mesafesinde 55 odalı otelimiz var; 42 odamız mutfaklı. Uzun kalan ekipler için 7 gece ve üzeri gecelik 3.200 TL'den, 28 gece ve üzeri 2.800 TL. Temizlik ve bütün faturalar dahil, şirkete fatura kesiyoruz, 24 saat resepsiyon.
+— Şirketinizin İzmir'de [proje / fuar / denetim / ziyaret] olduğunu gördüm. Alsancak'ta, İZBAN'a yürüme mesafesinde 55 odalı otelimiz var; 42 odamız mutfaklı. Uzun kalan ekipler için 7 gece ve üzeri mutfaklı stüdyo gecelik 3.300 TL (aylık dahil). Temizlik ve bütün faturalar dahil, şirkete fatura kesiyoruz, 24 saat resepsiyon.
 — Size fiyat listesini e-postayla göndereyim mi? İsterseniz bir gün gelin, odaları gösterelim.
 Fuar firmasına ek: "Fuar İzmir'e Alsancak'tan İZBAN'la aktarmasız gidiliyor; fuar haftası oteller erken doluyor, tarihlerinizi şimdiden bloke edebiliriz."
 
