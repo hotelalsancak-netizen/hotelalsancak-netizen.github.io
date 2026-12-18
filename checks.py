@@ -2452,6 +2452,7 @@ FIYAT_ODALAR = FIYAT_ODALAR_OCAK          # 16.12.2026'dan beri bugün geçerli 
 LISTE_0212, LISTE_0712 = dt.date(2026, 12, 2), dt.date(2026, 12, 7)
 LISTE_1612 = dt.date(2026, 12, 16)        # bu günden itibaren: Ocak listesi + 30/40 oda eşiği
 ESIK_ODA_1612 = (30, 40)
+CMT_ESIT_1812 = dt.date(2026, 12, 18)     # sahibi 18.12: "Cumartesileri de fiyatı 3.500 bandına çekmek istiyorum"
 
 
 def liste_odalari(gun):
@@ -2571,7 +2572,10 @@ def basamak(d, bugun, dolu):
     """Gecenin fiyat basamağı (0–4). Pazar–Cuma 1.'den, Cumartesi 2.'den başlar (04.12.2026'dan önce Cuma da
     2.'den); 25, 30, 35 oda satılınca birer basamak çıkar (Paz–Cuma en fazla 4., Cumartesi en fazla 5.).
     `bugun` = kuralın uygulandığı gün (satış günü); yalnız Cuma kuralının tarihi için kullanılır.
-    16.12.2026'dan itibaren: yalnız 30 ve 40 oda eşiği (Paz–Cuma en fazla 3., Cumartesi en fazla 4.)."""
+    16.12.2026'dan itibaren: yalnız 30 ve 40 oda eşiği (Paz–Cuma en fazla 3., Cumartesi en fazla 4.).
+    18.12.2026'dan itibaren Cumartesi de 1. basamaktan başlar (her gece aynı: en fazla 3.)."""
+    if bugun >= CMT_ESIT_1812:
+        return sum(dolu >= e for e in ESIK_ODA_1612)
     if bugun >= LISTE_1612:
         return (1 if d.weekday() == 5 else 0) + sum(dolu >= e for e in ESIK_ODA_1612)
     return (1 if hafta_sonu(d, bugun) else 0) + sum(dolu >= e for e in ESIK_ODA)
@@ -2991,7 +2995,7 @@ def build_fiyat(env):
         f"<div class='fk-drow'><div class='fk-room'>{esc(r[1])}<small>{esc(r[2])}</small></div>"
         f"<div class='fk-dp'><span class='fk-big'>{_tl(gece_hedef(r, today, dol.get(today, 0), today))}<i>₺</i></span></div></div>"
         for r in FIYAT_ODALAR)
-    NB = 4   # 16.12.2026 kuralı: Paz–Cuma 1.–3., Cumartesi 2.–4. basamak
+    NB = 3   # 18.12.2026 kuralı: her gece (Cumartesi dahil) 1.–3. basamak
     bas = "".join(f"<th class='r'>{i + 1}.</th>" for i in range(NB))
     satir = "".join(
         f"<tr><td>{esc(r[1])}</td>" + "".join(
@@ -3002,8 +3006,7 @@ def build_fiyat(env):
              "<div class='fk-small' style='font-weight:700;color:var(--fg);margin:10px 0 4px'>Hangi gece hangi basamak</div>"
              "<table class='fk-week'><thead><tr><th>Gece</th><th class='r'>0–30 oda</th><th class='r'>31–40</th>"
              "<th class='r'>41+</th></tr></thead><tbody>"
-             "<tr><td>Pazar–Cuma</td><td class='r'>1.</td><td class='r'>2.</td><td class='r'>3.</td></tr>"
-             "<tr><td>Cumartesi</td><td class='r'>2.</td><td class='r'>3.</td><td class='r'>4.</td></tr>"
+             "<tr><td>Her gece (Cumartesi dahil)</td><td class='r'>1.</td><td class='r'>2.</td><td class='r'>3.</td></tr>"
              "</tbody></table>")
     gece = "".join(
         f"<tr{' class=fk-nrm' if basamak(d, today, dol.get(d, 0)) > basamak(d, today, 0) else ''}>"
