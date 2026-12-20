@@ -2482,6 +2482,24 @@ YENI_LISTE = dt.date(2026, 11, 11)     # bu tarihten önce satılanlar eski (30/
 # Sahibin tek gecelik kararı: o gecenin bütün oda fiyatlarından bu kadar TL düşülür (liste bozulmaz).
 # Pano, kapı fiyatı, Günlük Rapor ve fiyat_bandi.py bunu okur; geçmiş geceler zararsızdır.
 GECE_INDIRIM = {dt.date(2026, 10, 31): 300}
+# Önceden ucuz, aynı gün liste (sahibi 20.12.2026: "cumaya kadar fiyatları 3000 bandına çekip aynı gün yine 3500
+# bandından satsak" + "21–22 Aralık da; yalnız Cuma 16'dan itibaren 3500"). gece → saat (TR): o gün bu saate
+# kadar bütün odalar 500 TL aşağıda (Stüdyo 3.000); saat gelince fiyat bandı 3.500 bandına çıkarır.
+ONCEDEN_UCUZ = {dt.date(2026, 12, 21): 0, dt.date(2026, 12, 22): 0, dt.date(2026, 12, 23): 0,
+                dt.date(2026, 12, 24): 0, dt.date(2026, 12, 25): 16}
+ONCEDEN_UCUZ_TL = 500
+
+
+def gece_indirim(d, simdi=None):
+    """Gecenin tabloya uygulanan TL indirimi: sahibin tek gecelik indirimi + 'önceden ucuz' dönemi."""
+    ind = GECE_INDIRIM.get(d, 0)
+    saat = ONCEDEN_UCUZ.get(d)
+    if saat is not None:
+        from zoneinfo import ZoneInfo
+        simdi = simdi or dt.datetime.now(ZoneInfo("Europe/Istanbul")).replace(tzinfo=None)
+        if simdi < dt.datetime.combine(d, dt.time(saat)):
+            ind += ONCEDEN_UCUZ_TL
+    return ind
 ELLE_FIYAT = {  # sahibinin elle girdiği kısa süreli fiyat: (gece, oda) → misafirin gördüğü TL; fiyat_bandi.py bu gecelere dokunmaz
     # 9–10.11 Stüdyo 40 € kaldırıldı: sahibi 09.11 sabah Elektra'da listeye döndürdü (33 oda dolu → 3.500)
     # 23–24.11 Stüdyo 40 € kaldırıldı: sahibi 18.11 12:35'te Elektra'da listeye döndürdü (GetLog)
@@ -2492,8 +2510,7 @@ ELLE_FIYAT = {  # sahibinin elle girdiği kısa süreli fiyat: (gece, oda) → m
     # 13–14.12 Stüdyo 45 € kaldırıldı: sahibi 10.12 Elektra'da 3.000'e (liste) geri çekti
     # 20–22.12 Stüdyo 45 € kaldırıldı: sahibi 16.12 "20 pazartesi 54.61 yaptım … her zamanki fiyat, normal gitsin; 21–22 hâlâ 45"
     # 21–22.12 Stüdyo 45 € (sahibi 17.12: "ayrıca 21 ve 22 45 euro yaptım", "elleme"). 45 € × ~54,9 kur. Dönem bitince sil.
-    (dt.date(2026, 12, 21), "stu"): 2470,
-    (dt.date(2026, 12, 22), "stu"): 2470,
+    # 21–22.12 Stüdyo 45 € kaldırıldı: sahibi 20.12 "21–22 de 3000, aynı gün 3500" (ONCEDEN_UCUZ)
 }
 # Sahibinin elle fiyat girdiği BÜTÜN gece (yılbaşı gibi): her oda tipi korunur; değer, girdiği günün
 # Elektra fiyatının TL karşılığı (panel hedefi). Sahibi "fiyat güncellemesinde bunlara dokunma" (09.11.2026).
@@ -2596,7 +2613,7 @@ def gece_hedef(oda, d, dolu, bugun=None):
     """FIYAT_ODALAR satırı → o gecenin fiyatı (o gece `dolu` oda satılmışken, `bugun` itibarıyla)."""
     if (d, oda[0]) in ELLE_FIYAT:
         return ELLE_FIYAT[(d, oda[0])]
-    return gece_satiri(oda, d)[3][basamak(d, bugun or tr_bugun(), dolu)] - GECE_INDIRIM.get(d, 0)
+    return gece_satiri(oda, d)[3][basamak(d, bugun or tr_bugun(), dolu)] - gece_indirim(d)
 
 
 def gece_taban(oda, d, bugun=None, eski=False):
@@ -2606,7 +2623,7 @@ def gece_taban(oda, d, bugun=None, eski=False):
     if (d, oda[0]) in ELLE_FIYAT:
         return ELLE_FIYAT[(d, oda[0])]
     b = (basamak_eski if eski else basamak)(d, bugun or tr_bugun(), 0)
-    return gece_satiri(oda, d)[3][b] - GECE_INDIRIM.get(d, 0)
+    return gece_satiri(oda, d)[3][b] - gece_indirim(d)
 
 
 def uzun_taban(k, gece, satis=None):
