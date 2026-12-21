@@ -2485,8 +2485,8 @@ GECE_INDIRIM = {dt.date(2026, 10, 31): 300}
 # Önceden ucuz, aynı gün liste (sahibi 20.12.2026: "cumaya kadar fiyatları 3000 bandına çekip aynı gün yine 3500
 # bandından satsak" + "21–22 Aralık da; yalnız Cuma 16'dan itibaren 3500"). gece → saat (TR): o gün bu saate
 # kadar bütün odalar 500 TL aşağıda (Stüdyo 3.000); saat gelince fiyat bandı 3.500 bandına çıkarır.
-ONCEDEN_UCUZ = {dt.date(2026, 12, 21): 0, dt.date(2026, 12, 22): 0, dt.date(2026, 12, 23): 0,
-                dt.date(2026, 12, 24): 0, dt.date(2026, 12, 25): 16}
+# 21.12 sahibi: "fiyatları yine Cuma gününe kadar 3.500 yap" → 22–25.12 önceden ucuz kaldırıldı (boş sözlük).
+ONCEDEN_UCUZ = {}
 ONCEDEN_UCUZ_TL = 500
 
 
