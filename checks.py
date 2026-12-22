@@ -3323,6 +3323,15 @@ GUNLUK_JS = r"""<script>
   function dow(iso){var p=iso.split('-');return DOW[new Date(Date.UTC(+p[0],+p[1]-1,+p[2])).getUTCDay()];}
   function fdshort(iso){if(!iso)return '—';var p=String(iso).slice(0,10).split('-');return p.length>=3?(p[2]+'.'+p[1]):String(iso);}
   function fdt(w){if(!w)return '—';var s=String(w);var p=s.slice(0,10).split('-');var t=s.slice(11,16);return (p.length>=3?(p[2]+'.'+p[1]):s)+(t?' '+t:'');}
+  // Girişten sonra: misafirin giriş saati ile oda değişimi arasındaki süre (haftalık kart güvenliği ile aynı kural:
+  // birkaç dakika = yerleştirme düzeltmesi; 1 saat ve üzeri KIRMIZI = çoğunlukla odada sorun).
+  function gapRC(r){var g=String(r.gin||''),c=String(r.cintime||''),w=String(r.when||''),bos="<span style='color:#9aa3ad'>—</span>";
+    if(g.length<10||c.length<4||w.length<16)return bos;
+    var ci=new Date(g.slice(0,10)+'T'+c.slice(0,5)+':00'),ch=new Date(w.slice(0,10)+'T'+w.slice(11,16)+':00');
+    var m=Math.floor((ch-ci)/60000);if(isNaN(m)||m<0)return bos;
+    var gun=Math.floor(m/1440),k=m%1440,sa=Math.floor(k/60),dk=k%60;
+    var t=gun?(gun+' gün '+sa+' sa'):(sa?(sa+' sa '+(dk<10?'0':'')+dk+' dk'):(dk+' dk'));
+    return m>=60?"<span style='color:#c0392b;font-weight:700'>"+t+"</span>":t;}
   var PAYNAME={Cash:'Nakit','Credit Card':'Kredi Kartı',Havale:'Havale','Wire Transfer':'Havale',CityLedger:'Cari (acente)'};
   function payname(m){return PAYNAME[m]||m;}
   // ---- storage (v1: tarayıcı; sonra buluta taşınır) ----
@@ -3361,13 +3370,14 @@ GUNLUK_JS = r"""<script>
     var items=scopeRows('rc'); var wk=(scope==='week');
     if(!items.length) return "<h2>Oda Değişimleri — "+scopeLabel()+"</h2><div class='ph'>Bu aralıkta oda değişimi yok.</div>";
     var h="<h2>Oda Değişimleri — "+scopeLabel()+"</h2>"
-      +"<p class='lead'><b>Oda Notu</b> Elektra rezervasyonundaki 'Oda Notu'ndan gelir (oda değişim nedeni). Boşsa <span class='reason-none'>oda değişim notu yazılmamış</span> — bunları resepsiyona sor, <b>müdür açıklamasını</b> sen gir. Otomatik saklanır.</p>"
-      +"<div style='overflow-x:auto'><table><thead><tr>"+(wk?"<th>Gün</th>":"")+"<th>Tarih-Saat</th><th>Misafir</th><th>Konaklama</th><th>Oda Değişimi</th><th>Yapan</th><th>Oda Notu (neden)</th><th style='width:22%'>Müdür açıklaması</th></tr></thead><tbody>";
+      +"<p class='lead'><b>Oda Notu</b> Elektra rezervasyonundaki 'Oda Notu'ndan gelir (oda değişim nedeni). Boşsa <span class='reason-none'>oda değişim notu yazılmamış</span> — bunları resepsiyona sor, <b>müdür açıklamasını</b> sen gir. Otomatik saklanır. <b>Girişten sonra</b>: misafirin giriş saatiyle taşıma saati arasındaki süre — birkaç dakika genelde yerleştirme düzeltmesidir, <b style='color:#c0392b'>1 saat ve üzeri</b> (kırmızı) çoğunlukla odada bir sorun çıktığını gösterir.</p>"
+      +"<div style='overflow-x:auto'><table><thead><tr>"+(wk?"<th>Gün</th>":"")+"<th>Tarih-Saat</th><th>Misafir</th><th>Konaklama</th><th>Girişten sonra</th><th>Oda Değişimi</th><th>Yapan</th><th>Oda Notu (neden)</th><th style='width:22%'>Müdür açıklaması</th></tr></thead><tbody>";
     items.forEach(function(it){ var r=it.r;
       var reason=r.reason?"<span>"+esc(r.reason)+"</span>":"<span class='reason-none'>oda değişim notu yazılmamış</span>";
       var stay=(r.gin||r.cout)?(fdshort(r.gin)+(r.cintime?" <b title='check-in saati'>"+esc(r.cintime)+"</b>":"")+"<span class='arw'>→</span>"+fdshort(r.cout)):"—";
       h+="<tr"+(r.reason?"":" style='box-shadow:inset 3px 0 var(--statbad)'")+">"+(wk?"<td class='mono'>"+fdshort(it.day)+"</td>":"")+"<td class='mono'>"+esc(fdt(r.when))+"</td><td>"+esc(r.guest)+"</td>"
         +"<td class='mono'>"+stay+"</td>"
+        +"<td class='mono' style='white-space:nowrap'>"+gapRC(r)+"</td>"
         +"<td class='chg'>"+esc(r.from)+"<span class='arw'>→</span>"+esc(r.to)+"</td>"
         +"<td>"+esc(r.user)+"</td><td>"+reason+"</td>"+noteD(it.day,'rc','rc'+it.idx)+"</tr>";
     });
