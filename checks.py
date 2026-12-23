@@ -2441,7 +2441,8 @@ FIYAT_ODALAR_1111 = (  # (anahtar, ad, alt yazı, (1., 2., 3., 4., 5. basamak)) 
     ("sui", "1+1 Suit", "mutfaklı", (4300, 4700, 5000, 5300, 5500)),
 )
 FIYAT_ODALAR_OCAK = (  # 02.12.2026 listesi (11.11 +500 TL; Deluxe 1. basamak 4.000) — 01.01.2027 ve sonrası geceler
-    ("eko", "Ekonomik", "balkonlu · yalnızca site, telefon, kapı", (3300, 3600, 3800, 4100, 4300)),
+    # 23.12.2026 sahibi: "Ekonomik oda fiyatını 3.000'e indirelim, insanlar bunu görsün" (eski 3300/3600/3800/4100/4300)
+    ("eko", "Ekonomik", "balkonlu · yalnızca site, telefon, kapı", (3000, 3300, 3500, 3800, 4000)),
     ("stu", "Stüdyo", "mutfaklı", (3500, 3800, 4000, 4300, 4500)),
     ("sup", "Superior", "mutfaklı / mutfaksız", (3700, 4000, 4300, 4500, 4700)),
     ("dlx", "Deluxe", "mutfaklı / balkonlu", (4000, 4300, 4500, 4800, 5000)),
