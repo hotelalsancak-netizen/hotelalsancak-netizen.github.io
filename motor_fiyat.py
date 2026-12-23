@@ -50,7 +50,7 @@ def ozet(teklifler):
         f = t.get("discounted-price") if t.get("discounted-price") is not None else t.get("price")
         if not f or f <= 0:
             continue
-        f = int(round(f))
+        f = int(round(f / 10.0) * 10)   # 23.12: motor €→TL kur yuvarlaması 4.801 gibi gösteriyordu; sitede 10 TL'ye yuvarla
         kalan = int(t.get("room-to-sell") or 0)
         if kalan <= 0:                 # fiyatı görünse de satılacak oda yok → o gece dolu sayılır
             continue
