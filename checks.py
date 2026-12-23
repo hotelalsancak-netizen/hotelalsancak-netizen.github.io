@@ -2519,7 +2519,7 @@ ELLE_GECE = {
     # 18.12.2026 sahibi: "Cumartesi fiyatlarını 3500 bandına çek — 19 Aralık, 26 Aralık"; Elektra'da kendisi
     # giriyor (Stüdyo 63,91 €), "otomatik fiyat burayı ellemesin". Değerler 3.500 bandı (Pazar–Cuma 1. basamak).
     dt.date(2026, 12, 19): {"eko": 3300, "stu": 3500, "sup": 3700, "dlx": 4000, "sui": 4800},
-    dt.date(2026, 12, 26): {"eko": 3300, "stu": 3500, "sup": 3700, "dlx": 4000, "sui": 4800},
+    dt.date(2026, 12, 26): {"eko": 3000, "stu": 3500, "sup": 3700, "dlx": 4000, "sui": 4800},
     # 11.12.2026 sahibi "yükseltelim, geçen seneki fiyatlara da bak" + "1 gün öncesine de": 31.12.2025 54 oda (tam),
     # son gün tek gece satışlar Stüdyo 5.300–6.000, Deluxe 6.800, Suit 7.200–8.000 TL (2025 TL'si). 11.12'de 31.12 = 32 oda.
     dt.date(2026, 12, 30): {"eko": 3300, "stu": 3500, "sup": 3800, "dlx": 4000, "sui": 5000},  # yılbaşı arifesi
