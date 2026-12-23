@@ -44,7 +44,7 @@ KANALLAR = {
     "booking":        ("Booking", 12, 23670, ("sui",), 1.0),      # Suit okuması 3 kişilik (×1,05)
     "hotels":         ("Expedia", 10, 23672, (), 0.9),            # trivago üye OLMAYAN fiyatı gösterir
     "etstur":         ("Etstur", 147, 50099, (), 1.0),
-    "trip":           ("Trip.com", 72, 59207, (), 0.9),           # trivago bilgisayar fiyatı; uygulamada Trip %10 daha indirir (21.11)
+    "trip":           ("Trip.com", 72, 59207, (), 1.0),           # 23.12 sahibi "neden 3500 Trip'te yok": hedef trivago'da görünen fiyat (eski 0,9 Trip'i %10+ pahalı tutuyordu)
     "obilet":         ("obilet", 153, 57720, (), 1.0),
     "enuygun":        ("Enuygun", 136, 40136, ("sui",), 1.0),     # Suit okuması 4 kişilik (×1,10)
     "jolly":          ("Jollytur", 83, 38893, (), 1.0),
@@ -69,7 +69,8 @@ ODALAR = ("stu", "sup", "dlx", "sui")
 # Fiyat listesi değişince kanallar yeni fiyatı saatler içinde alır (trivago uzak tarihleri daha geç); o arada
 # okumalar sahte "ucuz" çıkar ve çarpan boşuna oynar (02.12: Jolly 5.12'de hâlâ eski Cumartesi 3.302).
 LISTE_DEGISIM = [dt.datetime(2026, 12, 2, 12, 0), dt.datetime(2026, 12, 4, 12, 0), dt.datetime(2026, 12, 4, 14, 0),
-                 dt.datetime(2026, 12, 7, 12, 0), dt.datetime(2027, 1, 1, 0, 0)]   # 07.12: Aralık eski liste; 01.01 Ocak listesi   # 04.12: Cuma hafta içi fiyatı   # yeni liste girişleri (İstanbul saati)
+                 dt.datetime(2026, 12, 7, 12, 0), dt.datetime(2026, 12, 16, 14, 0), dt.datetime(2026, 12, 18, 12, 0),
+                 dt.datetime(2026, 12, 20, 9, 0), dt.datetime(2026, 12, 21, 13, 10), dt.datetime(2027, 1, 1, 0, 0)]   # 07.12: Aralık eski liste; 01.01 Ocak listesi   # 04.12: Cuma hafta içi fiyatı   # yeni liste girişleri (İstanbul saati)
 LISTE_BEKLE_SAAT = 12
 
 
