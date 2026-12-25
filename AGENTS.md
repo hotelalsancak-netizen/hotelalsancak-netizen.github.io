@@ -107,6 +107,14 @@ bugünün doluluğuna **gelmemiş rezervasyonlar da** dahil (Elektra ile birebir
 Folio `TOTAL` **her zaman TL** (ana para); `CTOTAL` = **orijinal para birimi** (EUR satırında EUR).
 `USERFULLNAME/CANCELUSER` ile her anomali personele bağlanır.
 
+## Günlük Rapor notları — ortak defter (25.12.2026)
+- Notlar, yorum kutuları ve oda/temizlik problemleri artık tarayıcıda DEĞİL, `https://api.rivaalsancak.com/v1/gunluk`'ta
+  (Worker `riva-panel-api` + KV). İstemci: `kayit.py` → sayfada `window.RK`; Günlük Rapor ve Anlık Durum kullanır.
+  Yeni not alanı eklerken `localStorage` değil `RK.get/set` kullan ve alan adını Worker'daki `GK` kuralına ekle.
+- Her tarayıcı yalnız KENDİ defterine yazar, sayfa birleştirir; ortak tek nesneyi "oku–değiştir–yaz" YAPMA (not kaybettirir).
+- Rapor **bugünle** açılır (sahibi 25.12.2026). F5'te şifre sorulmaz, bölüm/sekme/gün korunur: şifre yalnız sayfa
+  kapanırken `sessionStorage`'a yazılır, açılışta hemen silinir, yalnız yenilemede (reload, <2 dk) kullanılır.
+
 ## Kasa & POS + Günlük Ödeme — özel notlar
 - **Kasa (`checks.build_kasa`)** haftalık. Elektra kart tahsilatı **döviz-başına** (native) bloğa
   gömülür: `cardTRY`(TL), `cardEUR`/`cardUSD`(=CTOTAL). Kullanıcı banka **Hesap Hareketleri xlsx**'ini

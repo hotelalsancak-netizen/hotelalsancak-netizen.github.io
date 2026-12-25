@@ -3333,10 +3333,16 @@ GUNLUK_JS = r"""<script>
 (function(){
   var D = window.__GUNLUK__ || {days:{},openbal:[],cari:[],today:''};
   var alldays = Object.keys(D.days).sort();
-  // Sabah açılınca DÜN (sahibi 19.11.2026: "rapor açılınca dün ne olmuş görmek istiyorum")
-  var cur = (D.dun && D.days[D.dun]) ? D.dun : ((D.today && D.days[D.today]) ? D.today : (alldays[alldays.length-1] || D.today));
+  // BUGÜN ile açılır (sahibi 25.12.2026: "günlük raporda bugün gelsin standart olarak"; 19.11–25.12 arası dün idi)
+  var cur = (D.today && D.days[D.today]) ? D.today : (alldays[alldays.length-1] || D.today);
   var curTab = 'bal';      // ilk sekme açık gelir (sekme sırası sahibin, 28.10.2026)
   try{ var _gs=sessionStorage.getItem('gitSekme'); if(_gs){ curTab=_gs; sessionStorage.removeItem('gitSekme'); } }catch(e){}   // Anlık Durum'dan gelindi
+  var scope='day', _f5=null;
+  // F5: aynı gün, sekme, kapsam ve kaydırma yeri (kabuk 'f5bolum' yazar; menüden açılışta bugün gelir)
+  try{ if(sessionStorage.getItem('f5bolum')==='gunluk'){ _f5=JSON.parse(sessionStorage.getItem('rgDurum')||'null'); }
+    sessionStorage.removeItem('f5bolum');
+    if(_f5){ if(D.days[_f5.cur]) cur=_f5.cur; curTab=_f5.tab||curTab; scope=_f5.scope||scope; } }catch(e){}
+  window.addEventListener('pagehide',function(){try{sessionStorage.setItem('rgDurum',JSON.stringify({cur:cur,tab:curTab,scope:scope,y:window.scrollY}));}catch(e){}});
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function money(n){return (Math.round((+n||0)*100)/100).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});}
   var MON=['','Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
@@ -3356,24 +3362,19 @@ GUNLUK_JS = r"""<script>
     return m>=60?"<span style='color:#c0392b;font-weight:700'>"+t+"</span>":t;}
   var PAYNAME={Cash:'Nakit','Credit Card':'Kredi Kartı',Havale:'Havale','Wire Transfer':'Havale',CityLedger:'Cari (acente)'};
   function payname(m){return PAYNAME[m]||m;}
-  // ---- storage (v1: tarayıcı; sonra buluta taşınır) ----
-  function sset(k,v){try{localStorage.setItem(k,v);}catch(e){}}
-  function sget(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
+  // ---- kayıtlar: ortak defter (kayit.py → window.RK); bütün bilgisayarlar ve iki şifre aynı notu görür ----
+  function sset(k,v){RK.set(k,v);}
+  function sget(k){return RK.get(k);}
   function K(tab,row){return 'RG:'+cur+':'+tab+':'+row;}
   function listKeyD(day,tab){return 'RG:'+day+':'+tab;}
-  function listKey(tab){return listKeyD(cur,tab);}
-  function loadListD(day,tab){try{var s=localStorage.getItem(listKeyD(day,tab));return s?JSON.parse(s):[];}catch(e){return [];}}
-  function loadList(tab){return loadListD(cur,tab);}
-  function saveListD(day,tab,a){sset(listKeyD(day,tab),JSON.stringify(a));}
-  function saveList(tab,a){saveListD(cur,tab,a);}
+  function loadListD(day,tab){return RK.list(listKeyD(day,tab));}      // her problem ayrı kayıt; kimliği r._k
   // problem listeleri kapsam boyunca (gün/hafta) — her satır kendi gününü taşır
-  function scopeProblems(tab){var out=[];scopeDays().forEach(function(dd){loadListD(dd,tab).forEach(function(r,i){out.push({day:dd,i:i,r:r});});});return out;}
+  function scopeProblems(tab){var out=[];scopeDays().forEach(function(dd){loadListD(dd,tab).forEach(function(r){out.push({day:dd,i:esc(r._k),r:r});});});return out;}
   function note(tab,row){return "<td><textarea data-k='"+K(tab,row)+"' placeholder='(açıklama gir)'>"+esc(sget(K(tab,row)))+"</textarea></td>";}
   // ---- kapsam: 'day' (varsayılan bugün) / 'week' (cur dahil son 7 gün) ----
   // Tüm tarih-bazlı listeler (oda değişimi, yorum, satış) kapsamı takip eder. Depolama
   // anahtarları HER ZAMAN satırın KENDİ gününe göredir (Kd) — gün modunda cur ile aynı,
   // yani eski kayıtlarla birebir uyumlu; hafta modunda günler arası çakışmaz.
-  var scope='day';
   var SCOPES={day:1, week:7, month:30, year:365};
   function dmin(iso,k){var p=String(iso).slice(0,10).split('-');var d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));d.setUTCDate(d.getUTCDate()-k);return d.toISOString().slice(0,10);}
   // cur dahil geriye n gün (eski→yeni). Problemler tarayıcıda saklı olduğu için her aralığı
@@ -3383,9 +3384,15 @@ GUNLUK_JS = r"""<script>
   function scopeLabel(){ if(scope!=='week') return fday(cur); var ds=scopeDays(); return ds.length?(fday(ds[0])+' – '+fday(ds[ds.length-1])):fday(cur); }
   function Kd(day,tab,row){return 'RG:'+day+':'+tab+':'+row;}
   function noteD(day,tab,row){return "<td><textarea data-k='"+Kd(day,tab,row)+"' placeholder='(açıklama gir)'>"+esc(sget(Kd(day,tab,row)))+"</textarea></td>";}
-  function savebar(tab){return "<div class='saverow'><span class='autosave'>✓ Otomatik kaydedilir</span>"
-    +"<span class='saved' data-savedmsg>kaydedildi ✓</span></div>";}
-  function flash(){var m=document.querySelector('[data-savedmsg]');if(m){m.classList.add('show');clearTimeout(m._t);m._t=setTimeout(function(){m.classList.remove('show');},1200);}}
+  function savebar(tab){return "<div class='saverow'><span class='autosave' data-durum>"+durumYazi()+"</span></div>";}
+  // Kayıt durumu GERÇEK sonuca göre: "kaydedildi" yalnız sunucu aldıktan sonra yazar.
+  var DURUM={yukleniyor:['','Kayıtlar yükleniyor…'],bekliyor:['','Kaydediliyor…'],tamam:['g','✓ Kaydedildi — bütün bilgisayarlarda görünür'],
+    hata:['r','⚠️ Kayıt servisine ulaşılamadı. Yazdıklarınız bu bilgisayarda bekliyor; bağlantı gelince kendiliğinden gönderilecek.'],
+    yetki:['r','⚠️ Kayıt servisi anahtarı kabul etmedi — sayfayı yenileyin (F5). Yazdıklarınız bu bilgisayarda duruyor.'],
+    yok:['r','⚠️ Kayıt servisi bağlı değil — yazdıklarınız yalnız bu bilgisayarda görünür.']};
+  function durumYazi(){var d=DURUM[RK.durum()]||DURUM.yukleniyor;
+    return "<span style='"+(d[0]==='r'?'color:var(--statbad);font-weight:700':(d[0]==='g'?'color:var(--statok);font-weight:700':''))+"'>"+d[1]+"</span>";}
+  RK.onDurum(function(){var m=document.querySelector('[data-durum]');if(m)m.innerHTML=durumYazi();});
 
   // ---- panel içerikleri ----
   function pRC(){
@@ -3459,7 +3466,7 @@ GUNLUK_JS = r"""<script>
   function pProb(tab,title){
     var items=scopeProblems(tab); var wk=(scope==='week');
     var h="<h2>"+title+" — "+scopeLabel()+"</h2>"
-      +"<p class='lead'>Oda seç (yazınca aranır) + problem yaz, <b>+ Ekle</b>; açıklamayı yaz. Bitince <b>Yapıldı</b>'yı işaretle. <b>Otomatik kaydedilir.</b> (Son 1 hafta seçiliyse haftanın tüm problemleri görünür.)</p>"
+      +"<p class='lead'>Oda seç (yazınca aranır) + problem yaz, <b>+ Ekle</b>; açıklamayı yaz. Bitince <b>Yapıldı</b>'yı işaretle. <b>Otomatik kaydedilir</b>, bütün bilgisayarlarda görünür. (Son 1 hafta seçiliyse haftanın tüm problemleri görünür.)</p>"
       +roomdl()
       +"<div class='filtbar'>🔎 <input data-rfilt list='roomdl' placeholder='Odaya göre filtrele (ör. 204)'></div>"
       +"<table><thead><tr>"+(wk?"<th style='width:66px'>Tarih</th>":"")+"<th style='width:100px'>Oda</th><th>Problem</th><th style='width:64px;text-align:center'>Yapıldı</th><th style='width:30%'>Müdür açıklama</th><th style='width:34px'></th></tr></thead><tbody data-list='"+tab+"' id='probbody'>";
@@ -3520,7 +3527,7 @@ GUNLUK_JS = r"""<script>
     var items=scopeRows('dep'); var wk=(scope==='week');
     if(!items.length) return "<h2>İstenilen Yorumlar</h2><div class='ph'>Bu aralıkta çıkış yok.</div>";
     var h="<h2>İstenilen Yorumlar — çıkış yapan misafirler ("+scopeLabel()+")</h2>"
-      +"<p class='lead'>Çıkış yapan misafirler (rez no, kanal, gerçek giriş-çıkış saatiyle). <b>Yorum istenildi mi?</b> kutusunu işaretle; yorum karşılığı <b>%10 indirim</b> vereceğin misafiri işaretle, <b>platformu</b> seç, önce <b>açıklamanı</b> sonra misafirin <b>yorumunu</b> yaz. Otomatik saklanır.</p>"
+      +"<p class='lead'>Çıkış yapan misafirler (rez no, kanal, gerçek giriş-çıkış saatiyle). <b>Yorum istenildi mi?</b> kutusunu işaretle; yorum karşılığı <b>%10 indirim</b> vereceğin misafiri işaretle, <b>platformu</b> seç, önce <b>açıklamanı</b> sonra misafirin <b>yorumunu</b> yaz. Otomatik kaydedilir, <b>bütün bilgisayarlarda</b> görünür.</p>"
       +"<div style='overflow-x:auto'><table><thead><tr>"+(wk?"<th>Gün</th>":"")+"<th>Oda</th><th>Rez No</th><th>Misafir</th><th>Kanal</th><th>Giriş–Çıkış</th>"
       +"<th style='text-align:center'>Yorum<br>istenildi mi?</th><th style='text-align:center'>%10<br>indirim</th><th>Platform</th><th style='width:19%'>Yorum açıklama</th><th style='width:21%'>Misafir yorumu</th></tr></thead><tbody>";
     items.forEach(function(it){ var r=it.r; var dk=it.day;
@@ -3653,18 +3660,17 @@ GUNLUK_JS = r"""<script>
   document.getElementById('tabs').addEventListener('click',function(e){var b=e.target.closest('[data-tab]');if(b){curTab=b.getAttribute('data-tab');renderTabs();renderPanel();}});
   // otomatik kayıt (textarea[data-k], checkbox[data-ck]) + problem listeleri
   document.getElementById('panels').addEventListener('input',function(e){
-    var t=e.target, did=false;
-    if(t.hasAttribute&&t.hasAttribute('data-k')){ sset(t.getAttribute('data-k'),t.value); did=true; }
+    var t=e.target;
+    if(t.hasAttribute&&t.hasAttribute('data-k')){ sset(t.getAttribute('data-k'),t.value); }
     var f=t.getAttribute&&t.getAttribute('data-f');
-    if(f){ var tbody=t.closest('[data-list]'); if(tbody){var tab=tbody.getAttribute('data-list');var day=t.getAttribute('data-day')||cur;var a=loadListD(day,tab);var i=+t.getAttribute('data-i');if(a[i]){a[i][f]=t.value;saveListD(day,tab,a);did=true;}} }
+    if(f){ var r=RK.item(t.getAttribute('data-i')); if(r){ r[f]=t.value; RK.setItem(r); } }
     if(t.getAttribute&&t.getAttribute('data-rfilt')!=null){ applyFilter(t); }
     if(t.getAttribute&&t.getAttribute('data-sfilt')!=null){ applySalesFilter(); }
-    if(did) flash();
   });
   document.getElementById('panels').addEventListener('change',function(e){
-    var t=e.target; if(t.hasAttribute&&t.hasAttribute('data-ck')){ sset(t.getAttribute('data-ck'),t.checked?'1':'0'); if(t.getAttribute('data-ck').indexOf(':yistendi:')>0) renderTabs(); flash(); }
-    if(t.hasAttribute&&t.hasAttribute('data-done')){ var dday=t.getAttribute('data-day')||cur, dtab=t.getAttribute('data-tab'), da=loadListD(dday,dtab), di=+t.getAttribute('data-done'); if(da[di]){da[di].done=t.checked; saveListD(dday,dtab,da);} renderTabs(); renderPanel(); flash(); }
-    if(t.tagName==='SELECT'&&t.hasAttribute&&t.hasAttribute('data-k')){ sset(t.getAttribute('data-k'),t.value); flash(); }
+    var t=e.target; if(t.hasAttribute&&t.hasAttribute('data-ck')){ sset(t.getAttribute('data-ck'),t.checked?'1':'0'); if(t.getAttribute('data-ck').indexOf(':yistendi:')>0) renderTabs(); }
+    if(t.hasAttribute&&t.hasAttribute('data-done')){ var dr=RK.item(t.getAttribute('data-done')); if(dr){ dr.done=t.checked; RK.setItem(dr); } renderTabs(); renderPanel(); }
+    if(t.tagName==='SELECT'&&t.hasAttribute&&t.hasAttribute('data-k')){ sset(t.getAttribute('data-k'),t.value); }
     if(t.getAttribute&&t.getAttribute('data-rfilt')!=null){ applyFilter(t); }
     if(t.getAttribute&&t.getAttribute('data-sflag')!=null){ applySalesFilter(); }
   });
@@ -3672,9 +3678,9 @@ GUNLUK_JS = r"""<script>
     var add=e.target.closest('[data-addbtn]');
     if(add){var tab=add.getAttribute('data-addbtn');var box=add.parentNode;
       var oda=box.querySelector("[data-add='oda']").value.trim(), prob=box.querySelector("[data-add='problem']").value.trim();
-      if(!oda&&!prob)return; var a=loadList(tab);a.push({oda:oda,problem:prob,note:''});saveList(tab,a);renderTabs();renderPanel();flash();return;}
+      if(!oda&&!prob)return; RK.addItem(listKeyD(cur,tab),{oda:oda,problem:prob,note:''});renderTabs();renderPanel();return;}
     var del=e.target.closest('[data-del]');
-    if(del){var tab=del.getAttribute('data-tab')||del.closest('[data-list]').getAttribute('data-list');var day=del.getAttribute('data-day')||cur;var a=loadListD(day,tab);a.splice(+del.getAttribute('data-del'),1);saveListD(day,tab,a);renderPanel();renderTabs();flash();return;}
+    if(del){RK.silItem(del.getAttribute('data-del'));renderPanel();renderTabs();return;}
   });
   function applyFilter(inp){
     var q=(inp.value||'').trim(); var tbody=document.querySelector('#probbody');
@@ -3692,7 +3698,34 @@ GUNLUK_JS = r"""<script>
       tr.style.display=((!q||txt.indexOf(q)>=0)&&(!onlyFlag||flag))?'':'none';
     });
   }
+  // ---- başka bilgisayarda yazılan notlar gelince: alanlar yerinde güncellenir (yazılmakta olana dokunulmaz);
+  // problem listesi değiştiyse yeniden çizilir, imleç ve yazılmakta olan metin yerinde kalır ----
+  var P=document.getElementById('panels'), basili=false, cizBekle=false;
+  function kimlik(el){return ['data-add','data-rfilt','data-k','data-f','data-i','data-done'].map(function(a){
+    return el.hasAttribute(a)?'['+a+'="'+el.getAttribute(a).replace(/["\\]/g,'\\$&')+'"]':'';}).join('');}
+  function yerindeCiz(){
+    if(basili){cizBekle=true;return;}                                   // tıklamanın ortasında satırı kaydırma
+    cizBekle=false;var a=document.activeElement, s=a&&P.contains(a)?kimlik(a):'', b0=null, b1=null;
+    try{b0=a.selectionStart;b1=a.selectionEnd;}catch(e){}
+    var tut=[].slice.call(P.querySelectorAll('[data-add],[data-rfilt]')).map(function(x){return [kimlik(x),x.value];});
+    renderPanel();
+    tut.forEach(function(x){var el=P.querySelector(x[0]);if(el&&x[1]){el.value=x[1];if(el.hasAttribute('data-rfilt'))applyFilter(el);}});
+    var y=s&&P.querySelector(s); if(y){y.focus({preventScroll:true});try{if(b0!=null)y.setSelectionRange(b0,b1);}catch(e){}}
+  }
+  P.addEventListener('pointerdown',function(){basili=true;});
+  ['pointerup','pointercancel'].forEach(function(o){window.addEventListener(o,function(){basili=false;if(cizBekle)setTimeout(yerindeCiz,60);});});
+  RK.onChange(function(ks){
+    var a=document.activeElement, liste=false;
+    ks.forEach(function(k){ if(k.indexOf('#')>0){liste=true;return;}
+      [].slice.call(P.querySelectorAll('[data-k],[data-ck]')).forEach(function(el){
+        if(el.getAttribute('data-ck')===k) el.checked=(RK.get(k)==='1');
+        else if(el.getAttribute('data-k')===k&&el!==a) el.value=RK.get(k); }); });
+    renderTabs();
+    if(liste&&(curTab==='odap'||curTab==='temp')) yerindeCiz();
+  });
   full();
+  if(_f5&&_f5.y) window.scrollTo(0,_f5.y);
+  RK.start();
 })();
 </script>"""
 
@@ -3943,7 +3976,8 @@ def gunluk_gun_verisi(env, start, today, fol):
 
 
 def build_gunluk(env):
-    today = dt.date.today()
+    from kayit import kayit_js
+    today = tr_bugun()          # rapor bugünle açılır; UTC tarihi gece 00–03 arası dünü verirdi
     start = today - dt.timedelta(days=30)          # son 31 gün (gün/hafta/ay kapsamı için)
     changes = E.fetch_room_changes(start.isoformat(), today.isoformat(), env=env)
     rez_ids = {c["rez_id"] for c in changes if c["rez_id"]}
@@ -4070,7 +4104,7 @@ def build_gunluk(env):
     except Exception:
         eksik = None
 
-    dun = tr_bugun() - dt.timedelta(days=1)      # sabah açılınca DÜN (sahibi 19.11.2026)
+    dun = today - dt.timedelta(days=1)
     try:
         gunv = gunluk_gun_verisi(env, start, today, fol)
     except Exception:
@@ -4093,7 +4127,7 @@ def build_gunluk(env):
         "<div class='tabs' id='tabs'></div>"
         "<div id='panels'></div>")
     body = (GUNLUK_CSS + skeleton + "<script>window.__GUNLUK__="
-            + json.dumps(data, ensure_ascii=False, default=str) + ";</script>" + GUNLUK_JS)
+            + json.dumps(data, ensure_ascii=False, default=str) + ";</script>" + kayit_js() + GUNLUK_JS)
     n_open = len(ob)
     left = sum(1 for r in ob if r["left"])
     return {"label": "Günlük Rapor", "count": n_open, "count_label": "açık bakiye",
@@ -4636,8 +4670,9 @@ def build_anlik(env):
     Tek sayfada: özet rakamlar, 'Şimdi yapılacaklar' (Gün Sonu + Eksik Bilgiler + Ödeme +
     kapı satışı + İstenilen Yorumlar), 55 odanın durumu, eksik bilgi tablosu, gün sonu
     maddeleri ve ek bilgiler (son 3 saatin rezervasyonları, kanal fiyatı, yarın, sistem).
-    İstenilen Yorumlar ve oda/temizlik problemleri Günlük Rapor'un tarayıcıda tuttuğu
-    kayıtlardan (localStorage) okunur — aynı cihazda işaretleneni görür."""
+    İstenilen Yorumlar ve oda/temizlik problemleri Günlük Rapor'un ortak defterinden okunur
+    (kayit.py) — hangi bilgisayarda işaretlendiği fark etmez."""
+    from kayit import kayit_js
     import audit
     import nightaudit as NA
     today = tr_bugun()
@@ -4885,7 +4920,7 @@ def build_anlik(env):
               f"<div class='card'><div class='hd'><h2><button type='button' class='hlink go' data-go='gunsonu'>Gün sonu hazırlık ›</button></h2><span class='pill {'ok' if hazir else 'warn'}'>"
               f"{'HAZIR (KBS elle)' if hazir else 'HENÜZ HAZIR DEĞİL'}</span></div>{gs_html}</div></div>"
             + f"<div class='card'><div class='hd'><h2>Ayrıca bilinmesi gerekenler</h2></div><div class='exs'>{ek_html}</div></div>"
-            + "<script>var AD=" + json.dumps(data, ensure_ascii=False).replace("</", "<\\/") + ";</script>" + AN_JS)
+            + "<script>var AD=" + json.dumps(data, ensure_ascii=False).replace("</", "<\\/") + ";</script>" + kayit_js() + AN_JS)
     n = len([t for t in todo if t["s"] < 3])
     return {"label": "Anlık Durum", "count": n, "count_label": "yapılacak", "tone": "bad" if n else "ok",
             "sub": f"bu gece {dol.get(today, 0)}/{len(odalar) or ROOMS_TOTAL} satılan · şu an otelde {dolu_n} · {len(eksik)} eksik bilgi · gün sonu {'hazır' if hazir else 'hazır değil'}",
@@ -4939,8 +4974,9 @@ button.td:hover,button.gs:hover{background:var(--th-bg)}
 AN_JS = """<script>
 (function(){
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-  function sget(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
-  function lst(k){try{var s=localStorage.getItem(k);return s?JSON.parse(s):[];}catch(e){return [];}}
+  function sget(k){return RK.get(k);}
+  function lst(k){return RK.list(k);}
+  function ciz(){      // defterden not gelince yeniden çizilir
   var todo=AD.todo.slice();
   // İstenilen Yorumlar (Günlük Rapor'un kaydı: 'RG:<gün>:yistendi:<rez>' = '1'). İşaretlenmeyen çıkış = yapılacak.
   var yok=AD.deps.filter(function(d){return d.rez && sget('RG:'+AD.day+':yistendi:'+d.rez)!=='1';});
@@ -4961,6 +4997,9 @@ AN_JS = """<script>
     var tag=x.g?"button type='button' class='td' data-go='"+esc(x.g)+"' data-sk='"+esc(x.k||'')+"'":"div class='td'";
     return "<"+tag+"><span class='tg s"+x.s+"'>"+esc(x.tag)+"</span><div><div class='t'>"+esc(x.t)+"</div><div class='d'>"+esc(x.d)+"</div></div>"
       +(x.w?"<span class='wh'>"+esc(x.w)+(x.g?" ›":"")+"</span>":"")+"</"+(x.g?"button":"div")+">";}).join(''):"<div class='empty'>✓ Şu an yapılacak bir şey yok.</div>";
+  }
+  ciz(); RK.onChange(ciz);
+  RK.start();
   // tıklayınca ilgili bölüm (panel çerçevesine istek; sekme Günlük Rapor içindir)
   document.addEventListener('click',function(ev){var b=ev.target.closest('[data-go]'); if(!b)return;
     try{parent.postMessage({git:b.getAttribute('data-go'),sekme:b.getAttribute('data-sk')||''},'*');}catch(e){}});

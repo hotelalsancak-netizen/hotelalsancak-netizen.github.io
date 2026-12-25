@@ -295,12 +295,12 @@ const svg = (d, size) => '<svg width="'+(size||18)+'" height="'+(size||18)+'" vi
 
 let SECTIONS = [];
 let PW = "";          // kept in memory during the session for lazy week loading
+let F5 = null;        // sayfa yenilendiyse önceki açılışın bilgisi (aşağıda, "F5'te")
 let ROLE = "";
 let PAGE = "ozet";    // açık bölümün anahtarı ("ozet" = Özet sayfası)
 
-async function doLogin(ev){
-  ev.preventDefault();
-  const pw = $("pw").value;
+function doLogin(ev){ ev.preventDefault(); return girisYap($("pw").value); }
+async function girisYap(pw){
   $("err").textContent = "";
   $("goBtn").disabled = true;
   try{
@@ -436,6 +436,8 @@ function renderDashboard(){
   $("login").classList.add("hidden");
   $("app").classList.remove("hidden");
   $("roleChip").textContent = ROLE;
+  const kart = byKey("kart");
+  if(F5 && kart && (kart.weeks || []).some(w => w.id === F5.hafta)) kart.curWeek = F5.hafta;
   const want = decodeURIComponent((location.hash || "").slice(1));
   show(byKey(want) ? want : "ozet");
 }
@@ -554,7 +556,33 @@ $("themeBtn").addEventListener("click", toggleTheme);
 $("frame").addEventListener("load", applyTheme);   // her bölüm yüklendiğinde temayı geçir
 
 $("loginForm").addEventListener("submit", doLogin);
-$("logout").addEventListener("click", () => location.replace(location.pathname + location.search));
+$("logout").addEventListener("click", () => { PW = ""; location.replace(location.pathname + location.search); });
+
+// F5'te şifre ekranına dönmesin, aynı bölümde kalsın (sahibi 25.12.2026). Şifre normalde yalnız bellekte
+// durur; sayfa kapanırken bu sekmenin sessionStorage'ına yazılır ve açılışta HEMEN silinir. Yalnız yenileme
+// (reload) ise ve 2 dakikadan kısa sürdüyse kullanılır — sekmeyi kapatan, adresi yeniden açan ya da
+// "Çıkış"a basan yine şifre girer.
+window.addEventListener("pagehide", () => {
+  if(!PW) return;
+  const k = byKey("kart");
+  try{ sessionStorage.setItem("f5", JSON.stringify({p: PW, t: Date.now(), hafta: k ? k.curWeek : ""})); }catch(e){}
+});
+window.addEventListener("pageshow", e => { if(e.persisted) try{ sessionStorage.removeItem("f5"); }catch(_){} });
+(async function(){
+  let f = null;
+  try{ f = JSON.parse(sessionStorage.getItem("f5") || "null"); sessionStorage.removeItem("f5"); }catch(e){}
+  const nav = (performance.getEntriesByType("navigation")[0] || {}).type;
+  if(!f || !f.p || nav !== "reload" || Date.now() - f.t > 120000) return;
+  F5 = f;
+  try{ sessionStorage.setItem("f5bolum", decodeURIComponent((location.hash || "").slice(1))); }catch(e){}
+  $("loginForm").style.visibility = "hidden";       // yenilenirken şifre kutusu görünüp kaybolmasın
+  $("err").style.visibility = "visible";
+  const giris = girisYap(f.p);
+  $("err").textContent = "Sayfa yenileniyor…";
+  await giris;
+  $("loginForm").style.visibility = $("err").style.visibility = "";
+  F5 = null;
+})();
 $("nav").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if(b) show(b.dataset.k); });
 $("overview").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if(b) show(b.dataset.k); });
 $("weekSel").addEventListener("change", e => loadWeek(PAGE, e.target.value));
