@@ -148,6 +148,10 @@ def otomatik(e, env, hid, bugun, kuru):
     son = bugun + dt.timedelta(days=UFUK)
     dol = checks.gece_doluluk(env, bugun, son)
     simdi = elektra_fiyatlar(e, hid, bugun, son)
+    # Yılbaşı geceleri UFUK'un ötesinde de: Elektra'da fiyat açılır açılmaz yükselsin (sahibi 25.12.2026)
+    for d in checks.ozel_geceler(son + GUN, checks.OZEL_GECE_UFUK - UFUK):
+        simdi.update(elektra_fiyatlar(e, hid, d, d))
+        dol.update(checks.gece_doluluk(env, d, d))
     bekle, neden = {}, {}
     for (d, rt), p in simdi.items():
         if rt not in ODA or p <= 0:

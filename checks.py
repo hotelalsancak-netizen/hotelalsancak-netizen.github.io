@@ -2491,9 +2491,30 @@ ONCEDEN_UCUZ = {}
 ONCEDEN_UCUZ_TL = 500
 
 
+# YILBAŞI HER YIL OTOMATİK PAHALI (sahibi 25.12.2026: "gelecek yıl kesinlikle bu hatayı yapmayalım").
+# 2026'da yılbaşı fiyatı ancak 11.12'de girildi; o güne kadar 31.12'ye dokunan 51 odanın 14'ü normal günden
+# (2.800–3.900) satıldı. Artık ELLE_GECE'de olmayan HER 31.12 ve 01.01 gecesi listenin (doluluk basamağı dahil)
+# bu kadar TL üstünde fiyatlanır; fiyat_bandi.py bu geceleri Elektra'da fiyat açılır açılmaz (400 güne kadar) yükseltir.
+# 2026 rakamlarından: 31.12 Stüdyo 3.500 → 6.000, 01.01 → 4.800. Sahibi farklı isterse ELLE_GECE'ye yazılır.
+YILBASI_EK = {(12, 31): 2500, (1, 1): 1300}
+OZEL_GECE_UFUK = 400
+
+
+def ozel_gece_ek(d):
+    """Yılbaşı gecelerinin listeye eklenen TL'si (ELLE_GECE'de elle girilmiş gecelerde kullanılmaz)."""
+    return YILBASI_EK.get((d.month, d.day), 0)
+
+
+def ozel_geceler(bas, gun=OZEL_GECE_UFUK):
+    """bas..bas+gun arasındaki yılbaşı geceleri."""
+    return [bas + dt.timedelta(days=i) for i in range(gun + 1)
+            if ozel_gece_ek(bas + dt.timedelta(days=i))]
+
+
 def gece_indirim(d, simdi=None):
-    """Gecenin tabloya uygulanan TL indirimi: sahibin tek gecelik indirimi + 'önceden ucuz' dönemi."""
-    ind = GECE_INDIRIM.get(d, 0)
+    """Gecenin tabloya uygulanan TL indirimi: sahibin tek gecelik indirimi + 'önceden ucuz' dönemi.
+    Yılbaşı gecelerinde negatiftir (YILBASI_EK kadar zam)."""
+    ind = GECE_INDIRIM.get(d, 0) - ozel_gece_ek(d)
     saat = ONCEDEN_UCUZ.get(d)
     if saat is not None:
         from zoneinfo import ZoneInfo
