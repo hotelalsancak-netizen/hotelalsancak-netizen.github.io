@@ -243,6 +243,9 @@ def calistir(e, hid, anahtar, bugun, simdi, fiyat, gozlem, kuru, zorla=False):
 YAKIN_TAZE_SAAT = 3      # yalnız son 3 saatin okumaları
 YAKIN_ARDISIK = 2        # aynı gece için son 2 okuma aynı yönde sapmalı (oda dolunca başka oda okunabilir)
 YAKIN_TAVAN = 10.0       # puan — tek günlük satır uzun satırın en fazla bu kadar üstüne çıkar
+# 28.12.2026: Jolly (ve onu birebir gösteren obilet) aynı gün kendi %20'sini uyguluyor, uzak geceler ise pahalı →
+# uzun satır −15'te, yakın gece +10 tavanı yetmiyordu (bu gece 3.325). Kanal bazında daha yüksek tavan.
+YAKIN_TAVAN_KANAL = {"jolly": 20.0, "obilet": 20.0}
 
 
 def yakin_duzelt(e, hid, anahtar, bugun, simdi, gozlem, kuru, zorla=False):
@@ -331,8 +334,9 @@ def yakin_duzelt(e, hid, anahtar, bugun, simdi, gozlem, kuru, zorla=False):
                             print(f"{ad} {k} {d:%d.%m}: yakın gece · %{cur:g} yazıldı ama kanala yansımadı "
                                   f"(önce {r0:.3f}, şimdi {oran:.3f}, beklenen {bek:.3f}) · bir daha yükseltmiyorum")
                             continue
-                yeni = round(max(u_pct, min(u_pct + YAKIN_TAVAN, UST, ((1 + cur / 100) / oran - 1) * 100)), 2)
-                if abs(yeni - cur) < 0.5:
+                tavan = YAKIN_TAVAN_KANAL.get(anahtar, YAKIN_TAVAN)
+                yeni = round(max(u_pct, min(u_pct + tavan, UST, ((1 + cur / 100) / oran - 1) * 100)), 2)
+                if abs(yeni - cur) < 0.5 or (oran < 1 and yeni < cur):   # hâlâ ucuzken asla indirme (28.12)
                     continue
                 print(f"{ad} {k} {d:%d.%m}: yakın gece · görülen÷Booking {oran:.3f} · %{cur:g} → %{yeni:g}")
                 plan[d] = yeni
