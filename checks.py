@@ -2533,6 +2533,11 @@ ELLE_FIYAT = {  # sahibinin elle girdiği kısa süreli fiyat: (gece, oda) → m
     # 20–22.12 Stüdyo 45 € kaldırıldı: sahibi 16.12 "20 pazartesi 54.61 yaptım … her zamanki fiyat, normal gitsin; 21–22 hâlâ 45"
     # 21–22.12 Stüdyo 45 € (sahibi 17.12: "ayrıca 21 ve 22 45 euro yaptım", "elleme"). 45 € × ~54,9 kur. Dönem bitince sil.
     # 21–22.12 Stüdyo 45 € kaldırıldı: sahibi 20.12 "21–22 de 3000, aynı gün 3500" (ONCEDEN_UCUZ)
+    # 4–6.01.2027 Stüdyo 40 € (sahibi 29.12: "Stüdyo mutfaklı ayın 4, 5, 6'sı için 40 euroya düşürdüm, bunu elleme").
+    # 40 € × ~55,07 kur. Booking Görünürlük Artırıcı da 4–7.01'de açık. Dönem bitince sil.
+    (dt.date(2027, 1, 4), "stu"): 2200,
+    (dt.date(2027, 1, 5), "stu"): 2200,
+    (dt.date(2027, 1, 6), "stu"): 2200,
 }
 # Sahibinin elle fiyat girdiği BÜTÜN gece (yılbaşı gibi): her oda tipi korunur; değer, girdiği günün
 # Elektra fiyatının TL karşılığı (panel hedefi). Sahibi "fiyat güncellemesinde bunlara dokunma" (09.11.2026).
