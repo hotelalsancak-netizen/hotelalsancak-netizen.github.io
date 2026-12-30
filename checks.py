@@ -2506,7 +2506,8 @@ OZEL_GECE_UFUK = 400
 # KAMPANYA = gece → 30.12 itibarıyla dolu oda; bundan KAMPANYA_ESIK oda fazla satılınca 45 €; geceye
 # KAMPANYA_KALA gün kala liste fiyatı (fiyat_bandi.py). 4–6.01'i sahibi 29.12'de elle 40 € yapmıştı, kampanyaya katıldı.
 KAMPANYA = {dt.date(2027, 1, g): b for g, b in {4: 12, 5: 13, 6: 5, 7: 4, 10: 7, 11: 3, 12: 3, 13: 3, 14: 2}.items()}
-KAMPANYA_EUR, KAMPANYA_ESIK, KAMPANYA_KALA = (40.0, 45.0), 3, 3   # 30.12 sahibi: "3 gün öncesi iyi mi", "çok ucuza gitmesini istemiyorum"
+KAMPANYA_EUR, KAMPANYA_ESIK, KAMPANYA_KALA = (45.0, 50.0), 3, 3   # 30.12 öğleden sonra sahibi: "40 değil 45 euro, 40 çok düşük oldu"
+KAMPANYA_ESKI = (40.0, 45.0)   # 30.12 sahibi: "3 gün öncesi iyi mi", "çok ucuza gitmesini istemiyorum"
 
 
 def kampanya_eur(d, bugun, dolu, oda_k):

@@ -160,7 +160,7 @@ def otomatik(e, env, hid, bugun, kuru):
         if (d, oda[0]) in checks.ELLE_FIYAT:
             continue    # sahibinin elle girdiği kısa süreli fiyat; dokunma
         ke = checks.kampanya_eur(d, bugun, dol.get(d, 0), oda[0])
-        if ke is not None:       # Ocak kampanyası (sahibi 30.12): 40 € → 3 oda satılınca 45 € → 3 gün kala liste
+        if ke is not None:       # Ocak kampanyası (sahibi 30.12): 45 € → 3 oda satılınca 50 € → 3 gün kala liste
             if abs(p - ke) > PAY:
                 bekle[(d, rt)], neden[(d, rt)] = ke, "kampanya"
             continue
@@ -191,7 +191,7 @@ def otomatik(e, env, hid, bugun, kuru):
         sayi.setdefault((ODA[k[1]][1], v), []).append(k[0])
     for (ad, v), gunler in sorted(sayi.items()):
         aciklama = {"aynı gün": "gece yarısı aynı gün fiyatına geçti", "doluluk": "30/40 oda · üst basamak",
-                    "taban": "tabanın altındaydı (yeni liste ya da kur) · tabana çıkarıldı", "kur": "euro yükseldi · € indirildi", "kampanya": "Ocak kampanyası (40 € / 45 €)"}[v]
+                    "taban": "tabanın altındaydı (yeni liste ya da kur) · tabana çıkarıldı", "kur": "euro yükseldi · € indirildi", "kampanya": "Ocak kampanyası (45 € / 50 €)"}[v]
         print(f"{ad}: {len(gunler)} gece ({min(gunler)} – {max(gunler)}) · {aciklama}")
     yaz_hedefler(e, hid, bekle, simdi, kuru)
     return bekle
