@@ -159,6 +159,11 @@ def otomatik(e, env, hid, bugun, kuru):
         oda, ad = ODA[rt]
         if (d, oda[0]) in checks.ELLE_FIYAT:
             continue    # sahibinin elle girdiği kısa süreli fiyat; dokunma
+        ke = checks.kampanya_eur(d, bugun, dol.get(d, 0), oda[0])
+        if ke is not None:       # Ocak kampanyası (sahibi 30.12): 40 € → 3 oda satılınca 45 € → 3 gün kala liste
+            if abs(p - ke) > PAY:
+                bekle[(d, rt)], neden[(d, rt)] = ke, "kampanya"
+            continue
         b0 = checks.basamak(d, bugun, dol.get(d, 0))
         ind = checks.gece_indirim(d)            # sahibin tek gecelik indirimi / "önceden ucuz" tabloyu aşağı çeker
         ust = checks.basamak(d, bugun, 10 ** 6)  # o günün en üst basamağı (Paz–Cuma 4., Cumartesi 5.)
@@ -186,7 +191,7 @@ def otomatik(e, env, hid, bugun, kuru):
         sayi.setdefault((ODA[k[1]][1], v), []).append(k[0])
     for (ad, v), gunler in sorted(sayi.items()):
         aciklama = {"aynı gün": "gece yarısı aynı gün fiyatına geçti", "doluluk": "30/40 oda · üst basamak",
-                    "taban": "tabanın altındaydı (yeni liste ya da kur) · tabana çıkarıldı", "kur": "euro yükseldi · € indirildi"}[v]
+                    "taban": "tabanın altındaydı (yeni liste ya da kur) · tabana çıkarıldı", "kur": "euro yükseldi · € indirildi", "kampanya": "Ocak kampanyası (40 € / 45 €)"}[v]
         print(f"{ad}: {len(gunler)} gece ({min(gunler)} – {max(gunler)}) · {aciklama}")
     yaz_hedefler(e, hid, bekle, simdi, kuru)
     return bekle
