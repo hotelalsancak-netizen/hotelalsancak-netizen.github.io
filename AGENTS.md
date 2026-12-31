@@ -120,7 +120,10 @@ Folio `TOTAL` **her zaman TL** (ana para); `CTOTAL` = **orijinal para birimi** (
   karşı hesabı 195 (iş avansı) / 320 (satıcılar) olan ödemeler ↔ alış faturaları (`QA_EASYPMS_EINVOICE_ALL`,
   `BUYINGSELLING=1`, `TYPEID=6`; e-fatura Elektra'ya kendiliğinden düşer) + muhasebeye işlenmiş fiş/makbuz.
 - Sahibin isteği: **işaretleme/takip yok**, yalnız "faturası gelmedi" gösterilir; belge düşünce satır kendiliğinden kalkar.
-- Cari bakiyeyle kontrol ETME: muhasebeci 30.09 ve 14.10.2026'da bakiyeleri "VİRMAN" ile sıfırladı (bazıları iki kez).
+- Cari bakiyeyle kontrol ETME: "VİRMAN" satırları (30.09 / 14.10.2026, bazısı iki kez) çoğunlukla başka hesaba yazılmış ödemenin
+  taşınmasıdır. Geçen yıldan devreden borç ve geçen yılın faturaları da hesaba katılır (yoksa eski borç ödemesi "faturasız" görünür).
+- Sekmeler: **Kime göre** (alıcı bazında tek tek) · **Haftalık kontrol** (7 günü geçmiş, faturası gelmemiş) · aylar. Excel (CSV) + yazdır.
+- Doğrulanmış firmalarla sına (dosya başındaki liste); biri bile bozulursa yayınlama.
 - Kural değiştirirken önce/sonra listesini karşılaştır; koda kişi/firma sahibi adı yazma (repo herkese açık).
 
 ## Kasa & POS + Günlük Ödeme — özel notlar
