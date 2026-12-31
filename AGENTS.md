@@ -115,6 +115,14 @@ Folio `TOTAL` **her zaman TL** (ana para); `CTOTAL` = **orijinal para birimi** (
 - Rapor **bugünle** açılır (sahibi 25.12.2026). F5'te şifre sorulmaz, bölüm/sekme/gün korunur: şifre yalnız sayfa
   kapanırken `sessionStorage`'a yazılır, açılışta hemen silinir, yalnız yenilemede (reload, <2 dk) kullanılır.
 
+## Gelmeyen Faturalar — özel notlar (31.12.2026)
+- `fatura_kontrol.py` → `faturasiz` bölümü (Muhasebe, **yalnız yönetim**; `RECEPTION_SECTIONS`'a ekleme). Bankadan (102) çıkıp
+  karşı hesabı 195 (iş avansı) / 320 (satıcılar) olan ödemeler ↔ alış faturaları (`QA_EASYPMS_EINVOICE_ALL`,
+  `BUYINGSELLING=1`, `TYPEID=6`; e-fatura Elektra'ya kendiliğinden düşer) + muhasebeye işlenmiş fiş/makbuz.
+- Sahibin isteği: **işaretleme/takip yok**, yalnız "faturası gelmedi" gösterilir; belge düşünce satır kendiliğinden kalkar.
+- Cari bakiyeyle kontrol ETME: muhasebeci 30.09 ve 14.10.2026'da bakiyeleri "VİRMAN" ile sıfırladı (bazıları iki kez).
+- Kural değiştirirken önce/sonra listesini karşılaştır; koda kişi/firma sahibi adı yazma (repo herkese açık).
+
 ## Kasa & POS + Günlük Ödeme — özel notlar
 - **Kasa (`checks.build_kasa`)** haftalık. Elektra kart tahsilatı **döviz-başına** (native) bloğa
   gömülür: `cardTRY`(TL), `cardEUR`/`cardUSD`(=CTOTAL). Kullanıcı banka **Hesap Hareketleri xlsx**'ini

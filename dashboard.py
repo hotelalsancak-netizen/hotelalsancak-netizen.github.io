@@ -39,6 +39,7 @@ from pathlib import Path
 import dashcrypto
 import pazarlama   # Pazarlama sayfaları: api.rivaalsancak.com (24.11.2026)
 import gelir_yonetimi   # Gelir Yönetimi (30.12.2026)
+import fatura_kontrol   # Gelmeyen Faturalar (31.12.2026)
 
 ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / "public"
@@ -48,7 +49,7 @@ SHELL = ROOT / "dashboard_shell.html"
 # Display order of the tiles. A key here maps to site_data/<key>.enc.json (local,
 # committed) or is built live in build_cloud(). Add future lists by extending this.
 SECTION_ORDER = ["anlik", "gunsonu", "odeme", "gunluk", "kasa", "nakit", "iptal", "indirim", "bakiye", "eksik",
-                 "fiyat", "kart", "stats", "satis", "gelir", "analiz", "gelirgider", "borclar", "vergi", "tvkart",
+                 "fiyat", "kart", "stats", "satis", "gelir", "analiz", "gelirgider", "faturasiz", "borclar", "vergi", "tvkart",
                  "yorumkart", "odakontrol", "yorumlar", "paylasim", "kurumlar"]
 
 TR_MONTHS = ["", "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz",
@@ -273,6 +274,7 @@ def build_cloud():
             ("stats", checks.build_stats), ("satis", checks.build_satis), ("analiz", checks.build_analiz),
             ("gelir", gelir_yonetimi.build),   # Gelir Yönetimi 1. adım, yalnız yönetim (30.12.2026)
             ("gelirgider", checks.build_gelirgider),   # yalnız yönetim (20.11.2026)
+            ("faturasiz", fatura_kontrol.build),   # Gelmeyen Faturalar, yalnız yönetim (31.12.2026)
             ("borclar", checks.build_borclar),
             ("vergi", checks.build_vergi), ("gunluk", checks.build_gunluk),
             ("tvkart", checks.build_tvkart), ("yorumkart", checks.build_yorumkart),
