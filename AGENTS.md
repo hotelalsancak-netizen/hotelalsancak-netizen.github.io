@@ -40,7 +40,9 @@ boş oda satılıp cebe mi atıldı?"
   (resepsiyon — yalnızca `dashboard.py` içindeki `RECEPTION_SECTIONS`, şu an
   `{"gunsonu", "odeme", "bakiye"}`). Denetim sayfaları (`kart`, `iptal`, `indirim`, `kasa`) ve finans sayfaları (`vergi`, `satis`, `stats`) **yönetime özeldir** — bunlar
   resepsiyon kaynaklı kaçağı yakalamak için var, resepsiyon görürse neyin yakalandığını da
-  görür (sahibin kararı, 24.08.2026). Parolalar **Secrets/.env**'de; **repoda ASLA yok.**
+  görür (sahibin kararı, 24.08.2026). **Üçüncü rol — muhasebeci** (31.12.2026): `DASH_PW_ACCOUNTANT`, yalnız
+  `ACCOUNTANT_SECTIONS` (faturasiz, gelirgider, vergi, bakiye, kasa, nakit, kart); **borclar ona KAPALI**. Kart haftalarına
+  muhasebeci kutusu derlemede eklenir (`kart_haftasi_kopyala`); erişimi kapatmak = Secret'ı silmek. Parolalar **Secrets/.env**'de; **repoda ASLA yok.**
 
 ## Dosyalar
 **Repoda (public, bulut derlemesi kullanır):** `dashboard.py`, `checks.py`, `dashcrypto.py`,
@@ -116,7 +118,7 @@ Folio `TOTAL` **her zaman TL** (ana para); `CTOTAL` = **orijinal para birimi** (
   kapanırken `sessionStorage`'a yazılır, açılışta hemen silinir, yalnız yenilemede (reload, <2 dk) kullanılır.
 
 ## Gelmeyen Faturalar — özel notlar (31.12.2026)
-- `fatura_kontrol.py` → `faturasiz` bölümü (Muhasebe, **yalnız yönetim**; `RECEPTION_SECTIONS`'a ekleme). Bankadan (102) çıkıp
+- `fatura_kontrol.py` → `faturasiz` bölümü (Muhasebe, **yönetim + muhasebeci**; `RECEPTION_SECTIONS`'a ekleme). Bankadan (102) çıkıp
   karşı hesabı 195 (iş avansı) / 320 (satıcılar) olan ödemeler ↔ alış faturaları (`QA_EASYPMS_EINVOICE_ALL`,
   `BUYINGSELLING=1`, `TYPEID=6`; e-fatura Elektra'ya kendiliğinden düşer) + muhasebeye işlenmiş fiş/makbuz.
 - Sahibin isteği: **işaretleme/takip yok**, yalnız "faturası gelmedi" gösterilir; belge düşünce satır kendiliğinden kalkar.

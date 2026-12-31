@@ -1849,7 +1849,7 @@ def build_vergi(env):
     yillik = kv_donemler[-1]["vergi"] if kv_donemler else 0.0
     t_stats += stat(f"≈ {tl(yillik)} ₺", f"{year} kurumlar vergisi (tahmini, yıllık)")
 
-    body = (f"{BV_CSS}<div class='lock'>🔒 Yalnız yönetici</div><div class='stats'>{t_stats}</div>"
+    body = (f"{BV_CSS}<div class='lock'>🔒 Yönetici ve muhasebeci</div><div class='stats'>{t_stats}</div>"
             f"{takip}<h2 style='margin-top:34px'>Hesap ayrıntısı</h2>"
             f"{kdv_tbl}{kv_tbl}{kirilim}{v360_tbl}{duzelt}{note}")
     return {"label": "Vergiler", "count": int(round(t_toplam / 1000)),
@@ -5183,7 +5183,7 @@ def build_gelirgider(env):
             "yazılım, bakım-onarım) kendi kalemine alındı. Oda satışı ile bankaya giren aynı olmaz: POS ertesi "
             "gün, acentalar haftalar sonra öder; nakit kasada bekleyebilir. Kalemlerin içindeki işlem listesi "
             "muhasebecinin girdiği banka açıklamasıdır.</div>")
-    body = (f"{SALES_CSS}{GG_CSS}<div class='lock'>🔒 Yalnız yönetici</div>{fresh}"
+    body = (f"{SALES_CSS}{GG_CSS}<div class='lock'>🔒 Yönetici ve muhasebeci</div>{fresh}"
             f"<div class='mtabs'>{''.join(tabs)}</div>{''.join(bolumler)}{trend}{matris}{note}{GG_JS}")
     g0, c0 = oz[-1]
     return {"label": "Gelir-Gider", "count": int(round(g0 / 1000)),

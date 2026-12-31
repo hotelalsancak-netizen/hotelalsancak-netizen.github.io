@@ -25,7 +25,8 @@ TWO BUILD MODES
 
 Env: ELEKTRA_HOTELID / ELEKTRA_USER / ELEKTRA_PASS (Secrets in cloud, .env locally),
      DASH_PW_MANAGER (yönetim/sahip — her bölümü açar),
-     DASH_PW_RECEPTION (resepsiyon — yalnızca RECEPTION_SECTIONS).
+     DASH_PW_RECEPTION (resepsiyon — yalnızca RECEPTION_SECTIONS),
+     DASH_PW_ACCOUNTANT (muhasebeci — yalnızca ACCOUNTANT_SECTIONS).
 """
 import argparse
 import datetime as dt
@@ -196,10 +197,15 @@ def build_kart() -> dict:
 RECEPTION_SECTIONS = {"gunsonu", "odeme", "bakiye", "gunluk", "kart", "tvkart", "fiyat", "eksik", "yorumkart", "odakontrol",
                       "kurumlar"}   # kurumlar: müdür işaretler (24.11.2026); yorumlar/paylasim yalnız yönetim
 
+# Muhasebeci (sahibi 31.12.2026: "muhasebeyle alakalı şeyleri görsün; kamera kontrol, şüpheli kart kontrol dahil").
+# "borclar" BİLEREK YOK: Elektra dışındaki şahsi borçlar orada, sahibin şartı yalnız yönetim (16.11.2026).
+# Erişimi kapatmak = GitHub Secret DASH_PW_ACCOUNTANT'ı silmek; sonraki derlemede hiçbir sayfa o şifreyle açılmaz.
+ACCOUNTANT_SECTIONS = {"faturasiz", "gelirgider", "vergi", "bakiye", "kasa", "nakit", "kart"}
+
 
 def passwords() -> dict:
-    """Return {'manager': pw, 'reception': pw}. Manager is required; reception is
-    optional (if unset, only the manager password works). Falls back to the old
+    """Return {'manager': pw, 'reception': pw, 'accountant': pw}. Manager is required; the
+    others are optional (if unset, that role simply cannot log in). Falls back to the old
     single DASH_PASSWORD as the manager password for backward compatibility."""
     mgr = (os.environ.get("DASH_PW_MANAGER")
            or os.environ.get("DASH_PASSWORD", "")).strip()
@@ -211,16 +217,41 @@ def passwords() -> dict:
     if rec and rec == mgr:
         print("UYARI: resepsiyon ve yönetim şifresi aynı — rol ayrımı olmaz.",
               file=sys.stderr)
-    return {"manager": mgr, "reception": rec}
+    acc = os.environ.get("DASH_PW_ACCOUNTANT", "").strip()
+    if acc and (acc in (mgr, rec) or len(acc) < 10):
+        print("UYARI: muhasebeci şifresi başka bir rolle aynı ya da çok kısa — muhasebeci girişi KAPALI.",
+              file=sys.stderr)
+        acc = ""
+    return {"manager": mgr, "reception": rec, "accountant": acc}
 
 
 def section_passwords(key: str, pws: dict) -> list:
     """Which passwords may open section `key`. Manager always; reception only for
-    RECEPTION_SECTIONS. Duplicates/blanks are dropped by encrypt_multi."""
+    RECEPTION_SECTIONS, accountant only for ACCOUNTANT_SECTIONS. Duplicates/blanks are dropped by encrypt_multi."""
     allowed = [pws["manager"]]
     if key in RECEPTION_SECTIONS and pws.get("reception"):
         allowed.append(pws["reception"])
+    if key in ACCOUNTANT_SECTIONS and pws.get("accountant"):
+        allowed.append(pws["accountant"])
     return allowed
+
+
+def roller(key: str) -> str:
+    """Derleme günlüğü için: bölümü kimler açıyor."""
+    return "+".join((["resepsiyon"] if key in RECEPTION_SECTIONS else [])
+                    + (["muhasebeci"] if key in ACCOUNTANT_SECTIONS else []) + ["yönetim"])
+
+
+def kart_haftasi_kopyala(src: Path, dst: Path, pws: dict):
+    """Kart haftaları depoda yönetim + resepsiyon için şifreli durur (kart_yukle.save_week). Muhasebeci kutusu depoya
+    yazılmaz, burada eklenir: erişimi kapatmak için haftaları yeniden şifrelemek gerekmez."""
+    if not (pws.get("accountant") and "kart" in ACCOUNTANT_SECTIONS):
+        shutil.copyfile(src, dst)
+        return
+    blob = json.loads(src.read_text(encoding="utf-8"))
+    duz = dashcrypto.decrypt_multi(blob, pws["manager"])
+    blob["variants"].append(dashcrypto.encrypt(duz, pws["accountant"]))
+    dst.write_text(json.dumps(blob), encoding="utf-8")
 
 
 def encrypt_section(section: dict, key: str, pws: dict) -> dict:
@@ -287,8 +318,7 @@ def build_cloud():
             section = fn(env)
             write_blob(key, encrypt_section(section, key, pws), PUBLIC)
             built.append(key)
-            role = "resepsiyon+yönetim" if key in RECEPTION_SECTIONS else "yönetim"
-            print(f"  {key}: {section['count']} {section.get('count_label','')} [{role}] ✓")
+            print(f"  {key}: {section['count']} {section.get('count_label','')} [{roller(key)}] ✓")
         except Exception as e:
             print(f"  {key}: ÜRETİLEMEDİ — {e}", file=sys.stderr)
 
@@ -304,7 +334,7 @@ def build_cloud():
         for w in weeks:
             src = kart_dir / f"{w['id']}.enc.json"
             if src.exists():
-                shutil.copyfile(src, PUBLIC / "data" / w["file"])
+                kart_haftasi_kopyala(src, PUBLIC / "data" / w["file"], pws)
                 n += 1
         srcs_path = kart_dir / "sources.json"
         srcs = json.loads(srcs_path.read_text()) if srcs_path.exists() else {}
@@ -316,7 +346,7 @@ def build_cloud():
             json.dumps(idx_out, ensure_ascii=False), encoding="utf-8")
         if n:
             built.append("kart")
-            print(f"  kart: {n} hafta kopyalandı [yönetim] ✓")
+            print(f"  kart: {n} hafta kopyalandı [{roller('kart')}] ✓")
         if uyari:
             print(f"  kart: ⚠️  {uyari['kisa']} ({uyari['hafta_sayisi']} hafta eksik)")
     elif (SITE_DATA / "kart.enc.json").exists():  # eski tek-blok (geçiş)

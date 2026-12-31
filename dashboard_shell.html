@@ -358,7 +358,7 @@ async function girisYap(pw){
     if(out.length === 0){ $("err").textContent = "Şifre hatalı."; return; }
     PW = pw;
     SECTIONS = out;
-    ROLE = out.length < blobs ? "Resepsiyon" : "Yönetim";
+    ROLE = out.length >= blobs ? "Yönetim" : (out.some(s => s.key === "gunluk") ? "Resepsiyon" : "Muhasebe");
     renderDashboard();
   }catch(e){
     $("err").textContent = "Bir hata oluştu, tekrar deneyin.";

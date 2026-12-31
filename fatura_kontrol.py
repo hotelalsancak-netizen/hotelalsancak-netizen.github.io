@@ -1,5 +1,5 @@
 """
-Gelmeyen Faturalar (Muhasebe, yalnız yönetim) — parası bankadan çıkmış ama faturası/fişi gelmemiş ödemeler, ay ay.
+Gelmeyen Faturalar (Muhasebe; yönetim + muhasebeci) — parası bankadan çıkmış ama faturası/fişi gelmemiş ödemeler, ay ay.
 
 Sahibi 31.12.2026: "11 Eylül'de şirket kartıyla fritöz aldım (PayTR / 724 Mutfak, 7.744,51 ₺), firma faturayı
 kesmemiş; fritöz bozulup arayınca öğrendim. Kesilmeyen faturaları aylık kontrol eden bir sayfa istiyorum. Sen
@@ -742,9 +742,9 @@ def build(env=None):
             "yapılır: faturayı başka bir firma başka bir tutarla kestiyse ödeme listede kalabilir.</div>")
     liste = [[_iso(o["gun"]), goster_ad(o["ad"]), o["acik"], "Şirket kartı" if o["kart"] else "Havale / EFT", round(o["tutar"], 2),
               round(o["tutar"] - o["eksik"], 2), round(o["eksik"], 2)] for o in sorted(ana, key=lambda o: o["gun"])]
-    dugme = ("<div class='fk-ar'><button id='fkXls'>⤓ Excel'e indir (muhasebeciye gönder)</button><button id='fkPrn'>🖨 Yazdır / PDF</button></div>")
+    dugme = ("<div class='fk-ar'><button id='fkXls'>⤓ Excel'e indir</button><button id='fkPrn'>🖨 Yazdır / PDF</button></div>")
     js = ("<script>(function(){var L=" + json.dumps(liste, ensure_ascii=False).replace("</", "<\\/") + ";" + _JS + "})();</script>")
-    body = (f"{C.SALES_CSS}{C.GG_CSS}{CSS}<div class='lock'>🔒 Yalnız yönetici</div>{fresh}{dugme}"
+    body = (f"{C.SALES_CSS}{C.GG_CSS}{CSS}<div class='lock'>🔒 Yönetici ve muhasebeci</div>{fresh}{dugme}"
             f"<div class='mtabs'>{''.join(sekme)}</div>{''.join(bolum)}{note}{C.GG_JS}{js}")
     top = sum(o["eksik"] for o in gecikmis)
     return {"label": "Gelmeyen Faturalar", "count": len(gecikmis), "count_label": "fatura gelmedi (son 5 hafta)",
