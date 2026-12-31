@@ -2505,7 +2505,9 @@ OZEL_GECE_UFUK = 400
 # kapı/telefon fiyatı (panel, fiyat kartı) listede kalır. Expedia fiyat eşlemesine dokunulmadı (sahibi: zarar verebilir).
 # KAMPANYA = gece → 30.12 itibarıyla dolu oda; bundan KAMPANYA_ESIK oda fazla satılınca 45 €; geceye
 # KAMPANYA_KALA gün kala liste fiyatı (fiyat_bandi.py). 4–6.01'i sahibi 29.12'de elle 40 € yapmıştı, kampanyaya katıldı.
-KAMPANYA = {dt.date(2027, 1, g): b for g, b in {4: 12, 5: 13, 6: 5, 7: 4, 10: 7, 11: 3, 12: 3, 13: 3, 14: 2}.items()}
+# 01.01.2027 sahibi: "sadece haftaya perşembe fiyatını 40 euro yap, diğer fiyatları normale getir, 3500 stüdyo"
+# → kampanya kapandı (eski geceler: 4: 12, 5: 13, 6: 5, 7: 4, 10: 7, 11: 3, 12: 3, 13: 3, 14: 2); 7.01 ELLE_FIYAT'ta 40 €.
+KAMPANYA = {}
 KAMPANYA_EUR, KAMPANYA_ESIK, KAMPANYA_KALA = (45.0, 50.0), 3, 3   # 30.12 öğleden sonra sahibi: "40 değil 45 euro, 40 çok düşük oldu"
 KAMPANYA_ESKI = (40.0, 45.0)   # 30.12 sahibi: "3 gün öncesi iyi mi", "çok ucuza gitmesini istemiyorum"
 
@@ -2551,6 +2553,8 @@ ELLE_FIYAT = {  # sahibinin elle girdiği kısa süreli fiyat: (gece, oda) → m
     # 21–22.12 Stüdyo 45 € (sahibi 17.12: "ayrıca 21 ve 22 45 euro yaptım", "elleme"). 45 € × ~54,9 kur. Dönem bitince sil.
     # 21–22.12 Stüdyo 45 € kaldırıldı: sahibi 20.12 "21–22 de 3000, aynı gün 3500" (ONCEDEN_UCUZ)
     # 4–6.01.2027 Stüdyo 40 € (sahibi 29.12) → 30.12'de OCAK KAMPANYASI'na katıldı (KAMPANYA, aşağıda).
+    # 7.01.2027 Perşembe Stüdyo 40 € (sahibi 01.01: "sadece haftaya perşembe 40 euro"). 40 € × 54,64 kur. Dönem bitince sil.
+    (dt.date(2027, 1, 7), "stu"): 2186,
 }
 # Sahibinin elle fiyat girdiği BÜTÜN gece (yılbaşı gibi): her oda tipi korunur; değer, girdiği günün
 # Elektra fiyatının TL karşılığı (panel hedefi). Sahibi "fiyat güncellemesinde bunlara dokunma" (09.11.2026).
