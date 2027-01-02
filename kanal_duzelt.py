@@ -60,6 +60,9 @@ SON = dt.date(2027, 3, 31)
 ESIK = 0.025
 ADIM = 4.0                # puan — bir çalışmada en fazla bu kadar değişir
 ALT, UST = -15.0, 25.0          # üst 15→25 (21.11): Trip iade edilemez planı uygulamada hedefin altına iniyordu
+# 02.01.2027: Trip Ocak'ta kendi indirimlerini büyüttü; +%25'te bile Stüdyo hedefin ~%14 altında (3.265 / 3.800).
+# Kanal bazında daha yüksek tavan; Trip indirimi kalkarsa program fiyatı birkaç saatte geri indirir.
+UST_KANAL = {"trip": 45.0}
 TAZE_SAAT = 8
 YAKIN_GUN = 3
 UFUK_GUN = 60
@@ -200,7 +203,7 @@ def calistir(e, hid, anahtar, bugun, simdi, fiyat, gozlem, kuru, zorla=False):
                           f"%{v_once:g}→%{cur:g}) kanala yansımadı (önce {r0:.3f}, beklenen {bek:.3f}) · bekliyorum")
                     continue
         hedef = ((1 + cur / 100) / oran - 1) * 100
-        yeni = round(max(ALT, min(UST, max(cur - ADIM, min(cur + ADIM, hedef)))), 2)
+        yeni = round(max(ALT, min(UST_KANAL.get(anahtar, UST), max(cur - ADIM, min(cur + ADIM, hedef)))), 2)
         print(f"{ad} {k}: %{cur:g} · {len(sonra)} okuma, görülen÷Booking {oran:.3f} → %{yeni:g}"
               + (f" (tam düzeltme %{hedef:.1f}, adım sınırı)" if abs(yeni - hedef) > 0.05 else ""))
         if abs(yeni - cur) < 0.5:
@@ -335,7 +338,7 @@ def yakin_duzelt(e, hid, anahtar, bugun, simdi, gozlem, kuru, zorla=False):
                                   f"(önce {r0:.3f}, şimdi {oran:.3f}, beklenen {bek:.3f}) · bir daha yükseltmiyorum")
                             continue
                 tavan = YAKIN_TAVAN_KANAL.get(anahtar, YAKIN_TAVAN)
-                yeni = round(max(u_pct, min(u_pct + tavan, UST, ((1 + cur / 100) / oran - 1) * 100)), 2)
+                yeni = round(max(u_pct, min(u_pct + tavan, UST_KANAL.get(anahtar, UST), ((1 + cur / 100) / oran - 1) * 100)), 2)
                 if abs(yeni - cur) < 0.5 or (oran < 1 and yeni < cur):   # hâlâ ucuzken asla indirme (28.12)
                     continue
                 print(f"{ad} {k} {d:%d.%m}: yakın gece · görülen÷Booking {oran:.3f} · %{cur:g} → %{yeni:g}")
