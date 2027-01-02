@@ -44,7 +44,7 @@ KANALLAR = {
     "booking":        ("Booking", 12, 23670, ("sui",), 1.0),      # Suit okuması 3 kişilik (×1,05)
     "hotels":         ("Expedia", 10, 23672, (), 0.9),            # trivago üye OLMAYAN fiyatı gösterir
     "etstur":         ("Etstur", 147, 50099, (), 1.0),
-    "trip":           ("Trip.com", 72, 59207, (), 1.0),           # 23.12 sahibi "neden 3500 Trip'te yok": hedef trivago'da görünen fiyat (eski 0,9 Trip'i %10+ pahalı tutuyordu)
+    "trip":           ("Trip.com", 211, 59988, (), 1.0),   # 31.12.2026: Elektra Trip'i "Ctripv2"ye taşıdı (eski 72/59207 pasif)           # 23.12 sahibi "neden 3500 Trip'te yok": hedef trivago'da görünen fiyat (eski 0,9 Trip'i %10+ pahalı tutuyordu)
     "obilet":         ("obilet", 153, 57720, (), 1.0),
     "enuygun":        ("Enuygun", 136, 40136, ("sui",), 1.0),     # Suit okuması 4 kişilik (×1,10)
     "jolly":          ("Jollytur", 83, 38893, (), 1.0),
